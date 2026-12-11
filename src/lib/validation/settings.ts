@@ -83,6 +83,13 @@ export const siteSettingsSchema = z.object({
       og_image_media_id: optionalUuid,
     })
     .catch({ title_template: "%s | My Brand", default_description: "", og_image_media_id: null }),
+  /** Short notes shown on every product page (under the pictures, and under the description). */
+  product_page: z
+    .object({
+      image_note: optionalText(600),
+      info_note: optionalText(600),
+    })
+    .catch({ image_note: "", info_note: "" }),
   currency: z
     .string()
     .trim()

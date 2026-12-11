@@ -54,6 +54,24 @@ export const sampleMedia: MediaRow[] = [
   ].map((colour, i) =>
     media(10 + i, `products/tshirt-${i + 1}.svg`, "image/svg+xml", `${colour} T-shirt`, 600, 600, 1200),
   ),
+  // Original placeholder polo shirt pictures for "Polo Shirt 1" ... "Polo Shirt 10"
+  ...[
+    "Royal blue",
+    "Maroon",
+    "Sky blue",
+    "Khaki",
+    "Navy",
+    "Beige",
+    "Grey",
+    "Charcoal",
+    "Custom sublimation-printed white and navy",
+    "Custom charcoal with sky-blue side panels",
+  ].map((colour, i) =>
+    media(60 + i, `products/polo-${i + 1}.svg`, "image/svg+xml", `${colour} polo shirt`, 600, 600, 1600),
+  ),
+  // Colour-range pictures (second picture in product galleries)
+  media(80, "products/tshirt-colours.svg", "image/svg+xml", "T-shirt colour range", 600, 600, 6000),
+  media(81, "products/polo-colours.svg", "image/svg+xml", "Polo shirt colour range", 600, 600, 9000),
   // Original placeholder category pictures (round thumbnails)
   ...[
     ["t-shirts", "T-shirt"],

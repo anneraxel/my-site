@@ -5,7 +5,8 @@ import { formatPrice } from "@/lib/format";
 
 /** Product tile: picture, badge, name, short specs and "From $X /pc" price. */
 export function ProductCard({ product, currency }: { product: ProductCardData; currency: string }) {
-  const isNew = product.badge?.toLowerCase() === "new";
+  // "Best Seller" badges are yellow; any other badge (New, Custom-Made …) is white.
+  const isBestSeller = product.badge?.toLowerCase().startsWith("best seller") ?? false;
 
   return (
     <Link
@@ -28,10 +29,10 @@ export function ProductCard({ product, currency }: { product: ProductCardData; c
         {product.badge && (
           <span
             className={`absolute top-2 left-2 rounded-md px-2 py-1 text-xs font-bold ${
-              isNew ? "bg-background text-primary shadow-sm" : "bg-secondary text-on-secondary"
+              isBestSeller ? "bg-secondary text-on-secondary" : "bg-background text-primary shadow-sm"
             }`}
           >
-            {isNew && <span className="mr-1 inline-block size-1.5 rounded-full bg-primary align-middle" />}
+            {!isBestSeller && <span className="mr-1 inline-block size-1.5 rounded-full bg-primary align-middle" />}
             {product.badge}
           </span>
         )}

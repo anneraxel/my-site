@@ -38,6 +38,14 @@ export const sampleSiteSettings: SiteSettingsRow = {
         "Custom T-shirts, stickers, corporate gifts and packaging. Request a free quote from VMOM.",
       og_image_media_id: null,
     },
+    product_page: {
+      image_note:
+        "Colours on screen may look slightly different from the printed product (about ±10%). " +
+        "Want to see and feel the real item first? Contact us to arrange a sample viewing.",
+      info_note:
+        "Prices shown are a starting guide. Your final quote depends on quantity, print method, " +
+        "number of colours and deadline. Send us an enquiry and we will reply with an exact price.",
+    },
     currency: "SGD",
   },
   published_at: SAMPLE_TIME,

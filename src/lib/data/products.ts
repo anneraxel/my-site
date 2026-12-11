@@ -139,3 +139,76 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
 
   return { items, total };
 }
+
+/** Everything the product detail page (/products/[slug]) shows. */
+export interface ProductPageData {
+  id: string;
+  name: string;
+  slug: string;
+  code: string | null;
+  short_description: string;
+  /** Raw HTML from the editor: always pass through sanitizeRichText before rendering. */
+  description: string;
+  price_from: number | null;
+  price_suffix: string;
+  min_order_qty: number | null;
+  lead_time: string | null;
+  badge: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  images: ImageData[];
+  specs: { label: string; value: string }[];
+  /** Primary category and its parent, for breadcrumbs. */
+  category: { name: string; href: string } | null;
+  parentCategory: { name: string; href: string } | null;
+}
+
+/** A published product by slug, with pictures, specs and its primary category. */
+export async function getProductBySlug(slug: string): Promise<ProductPageData | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.products, CACHE_TAGS.catalog, CACHE_TAGS.media);
+
+  const p = sampleProducts.find((row) => row.slug === slug && row.status === "published");
+  if (!p) return null;
+
+  const images = sampleProductImages
+    .filter((i) => i.product_id === p.id)
+    .sort((a, b) => a.position - b.position)
+    .flatMap((i) => {
+      const media = sampleMedia.find((m) => m.id === i.media_id);
+      return media ? [toImageData(media, i.alt_text || p.name)] : [];
+    });
+
+  const primaryLink = sampleProductCategories.find((pc) => pc.product_id === p.id && pc.is_primary);
+  const cat = primaryLink ? sampleCategories.find((c) => c.id === primaryLink.category_id && c.is_visible) : undefined;
+  const parent = cat?.parent_id ? sampleCategories.find((c) => c.id === cat.parent_id && c.is_visible) : undefined;
+
+  return {
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    code: p.code,
+    short_description: p.short_description,
+    description: p.description,
+    price_from: p.price_from,
+    price_suffix: p.price_suffix,
+    min_order_qty: p.min_order_qty,
+    lead_time: p.lead_time,
+    badge: p.badge,
+    seo_title: p.seo_title,
+    seo_description: p.seo_description,
+    images,
+    specs: sampleProductSpecs
+      .filter((sp) => sp.product_id === p.id)
+      .sort((a, b) => a.position - b.position)
+      .map(({ label, value }) => ({ label, value })),
+    category: cat ? { name: cat.name, href: `/category/${cat.slug}` } : null,
+    parentCategory: parent ? { name: parent.name, href: `/category/${parent.slug}` } : null,
+  };
+}
+
+/** Product slugs to pre-build at deploy time. */
+export async function getAllProductSlugs(): Promise<string[]> {
+  return sampleProducts.filter((p) => p.status === "published").map((p) => p.slug);
+}

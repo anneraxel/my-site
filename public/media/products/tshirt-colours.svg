@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <!-- SAMPLE IMAGE: original placeholder drawn for VMOM sample content -->
+  <rect width="600" height="600" fill="#F3F4F6"/>
+  <g transform="translate(20 30) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#FFFFFF" stroke="#C9CDD3" stroke-width="6"/></g>
+<g transform="translate(160 30) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#1F2328" /></g>
+<g transform="translate(300 30) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#1D3557" /></g>
+<g transform="translate(440 30) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#B3261E" /></g>
+<g transform="translate(20 170) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#7A1F2B" /></g>
+<g transform="translate(160 170) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#2457C5" /></g>
+<g transform="translate(300 170) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#7FB3D5" /></g>
+<g transform="translate(440 170) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#F2C230" /></g>
+<g transform="translate(20 310) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#2E7D4F" /></g>
+<g transform="translate(160 310) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#A7ADB5" /></g>
+<g transform="translate(300 310) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#E8742A" /></g>
+<g transform="translate(440 310) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#F4A7B9" /></g>
+<g transform="translate(20 450) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#C8B89A" /></g>
+<g transform="translate(160 450) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#4B5157" /></g>
+<g transform="translate(300 450) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#E8D8C3" /></g>
+<g transform="translate(440 450) scale(.36) translate(-140 -110)"><path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#00417B" /></g>
+</svg>
