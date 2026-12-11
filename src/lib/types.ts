@@ -201,6 +201,7 @@ export interface MenuItemRow {
   tag_id: Uuid | null;
   product_id: Uuid | null;
   image_id: Uuid | null;
+  icon: string | null; // a name from NAV_ICON_NAMES (src/components/ui/icons.tsx)
   open_in_new_tab: boolean;
   is_visible: boolean;
   position: number;

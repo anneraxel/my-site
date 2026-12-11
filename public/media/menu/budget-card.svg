@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+  <!-- SAMPLE ILLUSTRATION (original, made for VMOM placeholder content) -->
+  <rect width="640" height="320" fill="#FCD512"/>
+  <circle cx="600" cy="300" r="120" fill="#FFFFFF" opacity=".3"/>
+  <circle cx="40" cy="20" r="80" fill="#FFFFFF" opacity=".3"/>
+  <g transform="translate(150 70) rotate(-12)">
+    <path d="M0 40 40 0h150a14 14 0 0 1 14 14v112a14 14 0 0 1-14 14H40L0 100Z" fill="#00417B"/>
+    <circle cx="36" cy="70" r="12" fill="#FCD512"/>
+    <text x="72" y="88" font-family="Arial, sans-serif" font-size="52" font-weight="700" fill="#FFFFFF">S$</text>
+  </g>
+  <g transform="translate(330 120) rotate(8)">
+    <path d="M0 34 34 0h130a12 12 0 0 1 12 12v96a12 12 0 0 1-12 12H34L0 86Z" fill="#FFFFFF"/>
+    <circle cx="30" cy="60" r="10" fill="#00417B"/>
+    <rect x="62" y="40" width="90" height="12" rx="6" fill="#00417B"/>
+    <rect x="62" y="64" width="60" height="12" rx="6" fill="#00417B" opacity=".4"/>
+  </g>
+  <g fill="#FFFFFF" stroke="#00417B" stroke-width="5">
+    <ellipse cx="500" cy="96" rx="34" ry="11"/>
+    <ellipse cx="500" cy="80" rx="34" ry="11"/>
+    <ellipse cx="500" cy="64" rx="34" ry="11"/>
+  </g>
+</svg>

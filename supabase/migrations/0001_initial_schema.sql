@@ -367,6 +367,7 @@ create table public.menu_items (
   tag_id           uuid references public.tags (id) on delete cascade,
   product_id       uuid references public.products (id) on delete cascade,
   image_id         uuid references public.media (id) on delete set null,
+  icon             text check (icon ~ '^[a-z0-9-]{1,40}$'),             -- name from the app's icon list, e.g. 'gift'
   open_in_new_tab  boolean not null default false,
   is_visible       boolean not null default true,
   position         integer not null default 0,

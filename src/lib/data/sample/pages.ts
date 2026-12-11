@@ -29,6 +29,10 @@ export const samplePages: PageRow[] = [
   page(1, "home", "Home", true),
   page(2, "contact", "Contact Us", true),
   page(3, "about-us", "About Us", false),
+  page(4, "printing-services", "Printing Services", false),
+  page(5, "how-to-order", "How to Order", false),
+  page(6, "faqs", "FAQs", false),
+  page(7, "recent-projects", "Recent Projects", false),
 ];
 
 export const samplePageId = (slug: string) => {

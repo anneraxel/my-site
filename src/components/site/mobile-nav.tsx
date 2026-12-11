@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { NavItem } from "@/lib/data/menus";
-import { ChevronDownIcon, CloseIcon, MenuIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronDownIcon, CloseIcon, MenuIcon, NavIcon } from "@/components/ui/icons";
 
 /**
  * Slide-in menu for phones and tablets. Uses the browser's built-in
@@ -60,7 +60,7 @@ export function MobileNav({ items, footer, search }: { items: NavItem[]; footer?
           <nav aria-label="Main" className="flex-1 px-3 py-3">
             <ul>
               {items.map((item) => (
-                <MobileItem key={item.id} item={item} level={0} />
+                <MobileItem key={item.id} item={item} />
               ))}
             </ul>
           </nav>
@@ -72,10 +72,27 @@ export function MobileNav({ items, footer, search }: { items: NavItem[]; footer?
   );
 }
 
-function MobileItem({ item, level }: { item: NavItem; level: number }) {
-  const text = level === 0 ? "text-base font-bold" : level === 1 ? "text-sm font-bold" : "text-sm";
-  const pad = level === 0 ? "px-3" : level === 1 ? "pl-6 pr-3" : "pl-10 pr-3";
+const rowLink =
+  "flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm hover:bg-primary-soft";
 
+function MobileLink({ item }: { item: NavItem }) {
+  if (!item.href) return null;
+  return (
+    <li>
+      <Link href={item.href} target={item.newTab ? "_blank" : undefined} className={rowLink}>
+        {item.icon && (
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <NavIcon name={item.icon} size={16} />
+          </span>
+        )}
+        <span className="font-bold">{item.label}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** Top-level item: a plain link, or a fold-out section with its groups inside. */
+function MobileItem({ item }: { item: NavItem }) {
   if (item.children.length === 0) {
     if (!item.href) return null;
     return (
@@ -83,7 +100,7 @@ function MobileItem({ item, level }: { item: NavItem; level: number }) {
         <Link
           href={item.href}
           target={item.newTab ? "_blank" : undefined}
-          className={`flex min-h-11 items-center rounded-[var(--radius-control)] ${pad} ${text} hover:bg-primary-soft`}
+          className="flex min-h-12 items-center rounded-[var(--radius-control)] px-3 text-base font-bold hover:bg-primary-soft"
         >
           {item.label}
         </Link>
@@ -91,32 +108,48 @@ function MobileItem({ item, level }: { item: NavItem; level: number }) {
     );
   }
 
+  const looseLinks = item.children.filter((c) => c.children.length === 0);
+  const groups = item.children.filter((c) => c.children.length > 0);
+
   return (
     <li>
       <details className="group">
-        <summary
-          className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[var(--radius-control)] ${pad} ${text} hover:bg-primary-soft [&::-webkit-details-marker]:hidden`}
-        >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-[var(--radius-control)] px-3 text-base font-bold hover:bg-primary-soft [&::-webkit-details-marker]:hidden">
           {item.label}
           <ChevronDownIcon size={18} className="text-primary transition-transform group-open:rotate-180" />
         </summary>
-        <ul className="pb-2">
+        <div className="space-y-4 pt-1 pb-4 pl-3">
           {item.href && (
-            <li>
-              <Link
-                href={item.href}
-                className={`flex min-h-11 items-center rounded-[var(--radius-control)] ${
-                  level === 0 ? "pl-6 pr-3" : "pl-10 pr-3"
-                } text-sm font-bold text-primary hover:bg-primary-soft`}
-              >
-                {level === 0 ? "View all" : `All ${item.label}`}
-              </Link>
-            </li>
+            <Link
+              href={item.href}
+              className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-bold text-primary hover:bg-primary-soft"
+            >
+              View {item.label.toLowerCase()} <ArrowRightIcon size={16} />
+            </Link>
           )}
-          {item.children.map((child) => (
-            <MobileItem key={child.id} item={child} level={level + 1} />
-          ))}
-        </ul>
+          {looseLinks.length > 0 && (
+            <ul>
+              {looseLinks.map((link) => (
+                <MobileLink key={link.id} item={link} />
+              ))}
+            </ul>
+          )}
+          {groups.map((group) => {
+            const isCards = group.children.some((c) => c.image);
+            return (
+              <div key={group.id}>
+                {!isCards && (
+                  <p className="px-3 pb-1 text-xs font-bold tracking-wider text-muted uppercase">{group.label}</p>
+                )}
+                <ul>
+                  {group.children.map((link) => (
+                    <MobileLink key={link.id} item={link} />
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
       </details>
     </li>
   );

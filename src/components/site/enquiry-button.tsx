@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { EnquiryIcon } from "@/components/ui/icons";
+import { CartIcon } from "@/components/ui/icons";
 import { useEnquiryCount } from "@/lib/enquiry/cart-store";
 
 /** Header link to the enquiry list, with a live count badge. */
@@ -12,13 +12,13 @@ export function EnquiryButton() {
   return (
     <Link
       href="/enquiry"
-      className="relative inline-flex h-11 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-bold text-on-secondary transition hover:brightness-95"
+      className="inline-flex h-12 items-center gap-2 rounded-[var(--radius-control)] bg-surface px-3 text-sm font-bold text-foreground transition-colors hover:bg-primary-soft hover:text-primary sm:px-4"
       aria-label={`Enquiry list, ${label}`}
     >
-      <EnquiryIcon size={20} />
+      <CartIcon size={20} />
       <span className="hidden sm:inline">Enquiry</span>
       <span
-        className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs text-on-primary tabular-nums"
+        className="flex h-6 min-w-6 items-center justify-center rounded-md bg-secondary px-1.5 text-xs text-on-secondary tabular-nums"
         aria-hidden="true"
       >
         {count}

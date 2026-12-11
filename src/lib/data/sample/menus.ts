@@ -1,13 +1,19 @@
 /**
  * SAMPLE DATA — rows for public.menus and public.menu_items.
- * Header: "All Products" mega-menu (categories > subcategories),
- * "Collections" dropdown, About Us, Contact.
+ *
+ * Header (layout Rachelle chose, modelled on the reference site):
+ *   level 1 = header link, or drop-down trigger
+ *   level 2 = groups inside the drop-down
+ *   level 3 = links. A group whose links have images shows picture cards;
+ *             other groups show icon lists with the group name as heading.
+ *   The level-1 description + link fill the drop-down's bottom bar.
  * Footer: each top-level item is a column heading; its children are links.
  */
 import type { MenuItemRow, MenuRow } from "@/lib/types";
 import { sampleId, SAMPLE_TIME } from "./ids";
-import { sampleCategories, sampleTags } from "./catalog";
+import { sampleCategoryId, sampleTagId } from "./catalog";
 import { samplePageId } from "./pages";
+import { sampleMediaId } from "./media";
 
 export const sampleMenus: MenuRow[] = [
   { id: sampleId("f1", 1), key: "header", name: "Main navigation", created_at: SAMPLE_TIME, updated_at: SAMPLE_TIME },
@@ -17,96 +23,182 @@ export const sampleMenus: MenuRow[] = [
 const HEADER = sampleMenus[0].id;
 const FOOTER = sampleMenus[1].id;
 
-let itemCount = 0;
 type Link =
   | { link_type: "url"; url: string }
-  | { link_type: "page"; page_id: string }
-  | { link_type: "category"; category_id: string }
-  | { link_type: "tag"; tag_id: string }
+  | { link_type: "page"; page: string }
+  | { link_type: "category"; category: string }
+  | { link_type: "tag"; tag: string }
   | { link_type: "none" };
 
-function item(
-  menu_id: string,
-  parent_id: string | null,
-  label: string,
-  link: Link,
-  position: number,
-  description: string | null = null,
-): MenuItemRow {
-  itemCount += 1;
-  return {
-    id: sampleId("f2", itemCount),
-    menu_id,
-    parent_id,
-    label,
-    description,
-    link_type: link.link_type,
-    url: link.link_type === "url" ? link.url : null,
-    page_id: link.link_type === "page" ? link.page_id : null,
-    category_id: link.link_type === "category" ? link.category_id : null,
-    tag_id: link.link_type === "tag" ? link.tag_id : null,
-    product_id: null,
-    image_id: null,
-    open_in_new_tab: false,
-    is_visible: true,
-    position,
-    created_at: SAMPLE_TIME,
-    updated_at: SAMPLE_TIME,
-  };
+interface ItemInput {
+  label: string;
+  link: Link;
+  description?: string;
+  icon?: string;
+  image?: string; // media storage path
+  children?: ItemInput[];
 }
 
-const topCategories = sampleCategories.filter((c) => c.parent_id === null);
-const childrenOf = (id: string) => sampleCategories.filter((c) => c.parent_id === id);
+const url = (u: string): Link => ({ link_type: "url", url: u });
+const page = (slug: string): Link => ({ link_type: "page", page: slug });
+const category = (slug: string): Link => ({ link_type: "category", category: slug });
+const tag = (slug: string): Link => ({ link_type: "tag", tag: slug });
+const none: Link = { link_type: "none" };
+
+let itemCount = 0;
+
+function flatten(menu_id: string, items: ItemInput[], parent_id: string | null, rows: MenuItemRow[]) {
+  items.forEach((input, position) => {
+    itemCount += 1;
+    const { link } = input;
+    const row: MenuItemRow = {
+      id: sampleId("f2", itemCount),
+      menu_id,
+      parent_id,
+      label: input.label,
+      description: input.description ?? null,
+      link_type: link.link_type,
+      url: link.link_type === "url" ? link.url : null,
+      page_id: link.link_type === "page" ? samplePageId(link.page) : null,
+      category_id: link.link_type === "category" ? sampleCategoryId(link.category) : null,
+      tag_id: link.link_type === "tag" ? sampleTagId(link.tag) : null,
+      product_id: null,
+      image_id: input.image ? sampleMediaId(input.image) : null,
+      icon: input.icon ?? null,
+      open_in_new_tab: false,
+      is_visible: true,
+      position,
+      created_at: SAMPLE_TIME,
+      updated_at: SAMPLE_TIME,
+    };
+    rows.push(row);
+    if (input.children) flatten(menu_id, input.children, row.id, rows);
+  });
+}
+
+const header: ItemInput[] = [
+  {
+    label: "All Products",
+    link: url("/products"),
+    description: "Not sure where to start? Browse our full range.",
+    children: [
+      {
+        label: "Featured",
+        link: none,
+        children: [
+          {
+            label: "T-Shirts, Polos & Hoodies",
+            link: category("apparel"),
+            icon: "shirt",
+            image: "menu/apparel-card.svg",
+            description: "Great for teams, schools and events, with quick turnaround.",
+          },
+          {
+            label: "Premium Boxes & Packaging",
+            link: category("packaging"),
+            icon: "package",
+            image: "menu/packaging-card.webp",
+            description: "Custom boxes and bags that make your brand stand out.",
+          },
+        ],
+      },
+      {
+        label: "Shop by category",
+        link: none,
+        children: [
+          { label: "Apparel", link: category("apparel"), icon: "shirt" },
+          { label: "Stickers & Labels", link: category("stickers-labels"), icon: "sticker" },
+          { label: "Corporate Gifts", link: category("corporate-gifts"), icon: "gift" },
+          { label: "Packaging", link: category("packaging"), icon: "package" },
+        ],
+      },
+      {
+        label: "Shop by collection",
+        link: none,
+        children: [
+          { label: "Best Sellers", link: tag("best-sellers"), icon: "trophy" },
+          { label: "New Arrivals", link: tag("new-arrivals"), icon: "sparkles" },
+          { label: "Eco-Friendly", link: tag("eco-friendly"), icon: "leaf" },
+          { label: "Event Giveaways", link: tag("event-giveaways"), icon: "tag" },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Explore",
+    link: none,
+    children: [
+      {
+        label: "Featured",
+        link: none,
+        children: [
+          {
+            label: "Shop by Budget",
+            link: url("/products?sort=price_asc"),
+            image: "menu/budget-card.svg",
+            description: "Sort the range by price to find options that fit your budget.",
+          },
+          {
+            label: "Recent Projects",
+            link: page("recent-projects"),
+            image: "menu/projects-card.svg",
+            description: "Get ideas from custom work we've made for other brands.",
+          },
+        ],
+      },
+      {
+        label: "Resources & support",
+        link: none,
+        children: [
+          { label: "Printing Services", link: page("printing-services"), icon: "printer", description: "The printing and finishing we offer" },
+          { label: "How to Order", link: page("how-to-order"), icon: "help", description: "From idea to delivery in simple steps" },
+          { label: "FAQs", link: page("faqs"), icon: "book", description: "Quick answers to common questions" },
+          { label: "About Us", link: page("about-us"), icon: "heart", description: "The team behind VMOM" },
+        ],
+      },
+    ],
+  },
+  { label: "Contact", link: page("contact") },
+];
+
+const footer: ItemInput[] = [
+  {
+    label: "Shop",
+    link: none,
+    children: [
+      { label: "Apparel", link: category("apparel") },
+      { label: "Stickers & Labels", link: category("stickers-labels") },
+      { label: "Corporate Gifts", link: category("corporate-gifts") },
+      { label: "Packaging", link: category("packaging") },
+    ],
+  },
+  {
+    label: "Collections",
+    link: none,
+    children: [
+      { label: "Best Sellers", link: tag("best-sellers") },
+      { label: "New Arrivals", link: tag("new-arrivals") },
+      { label: "Eco-Friendly", link: tag("eco-friendly") },
+      { label: "Event Giveaways", link: tag("event-giveaways") },
+    ],
+  },
+  {
+    label: "Company",
+    link: none,
+    children: [
+      { label: "About Us", link: page("about-us") },
+      { label: "How to Order", link: page("how-to-order") },
+      { label: "FAQs", link: page("faqs") },
+      { label: "Contact Us", link: page("contact") },
+      { label: "My Enquiry List", link: url("/enquiry") },
+    ],
+  },
+];
 
 function buildMenus(): MenuItemRow[] {
   const rows: MenuItemRow[] = [];
-
-  // ---- Header ----
-  const allProducts = item(
-    HEADER,
-    null,
-    "All Products",
-    { link_type: "url", url: "/products" },
-    0,
-    "Not sure what you need? Browse the full range or send us your idea and we'll suggest the best options.",
-  );
-  rows.push(allProducts);
-  topCategories.forEach((cat, i) => {
-    const catItem = item(HEADER, allProducts.id, cat.name, { link_type: "category", category_id: cat.id }, i);
-    rows.push(catItem);
-    childrenOf(cat.id).forEach((sub, j) =>
-      rows.push(item(HEADER, catItem.id, sub.name, { link_type: "category", category_id: sub.id }, j)),
-    );
-  });
-
-  const collections = item(HEADER, null, "Collections", { link_type: "none" }, 1);
-  rows.push(collections);
-  sampleTags.forEach((t, i) =>
-    rows.push(item(HEADER, collections.id, t.name, { link_type: "tag", tag_id: t.id }, i, t.description)),
-  );
-
-  rows.push(item(HEADER, null, "About Us", { link_type: "page", page_id: samplePageId("about-us") }, 2));
-  rows.push(item(HEADER, null, "Contact", { link_type: "page", page_id: samplePageId("contact") }, 3));
-
-  // ---- Footer ----
-  const shop = item(FOOTER, null, "Shop", { link_type: "none" }, 0);
-  rows.push(shop);
-  topCategories.forEach((cat, i) =>
-    rows.push(item(FOOTER, shop.id, cat.name, { link_type: "category", category_id: cat.id }, i)),
-  );
-
-  const footerCollections = item(FOOTER, null, "Collections", { link_type: "none" }, 1);
-  rows.push(footerCollections);
-  sampleTags.forEach((t, i) =>
-    rows.push(item(FOOTER, footerCollections.id, t.name, { link_type: "tag", tag_id: t.id }, i)),
-  );
-
-  const company = item(FOOTER, null, "Company", { link_type: "none" }, 2);
-  rows.push(company);
-  rows.push(item(FOOTER, company.id, "About Us", { link_type: "page", page_id: samplePageId("about-us") }, 0));
-  rows.push(item(FOOTER, company.id, "Contact Us", { link_type: "page", page_id: samplePageId("contact") }, 1));
-  rows.push(item(FOOTER, company.id, "My Enquiry List", { link_type: "url", url: "/enquiry" }, 2));
-
+  flatten(HEADER, header, null, rows);
+  flatten(FOOTER, footer, null, rows);
   return rows;
 }
 

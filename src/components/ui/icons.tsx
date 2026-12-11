@@ -144,3 +144,127 @@ export const SocialIcon = ({ network, ...p }: IconProps & { network: string }) =
       return null;
   }
 };
+
+export const CartIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" />
+    <circle cx="9" cy="20" r="1.2" />
+    <circle cx="17" cy="20" r="1.2" />
+  </Svg>
+);
+
+export const InfoIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </Svg>
+);
+
+/* ---- Icons that editors can pick for menu links (stored in menu_items.icon) ---- */
+
+const navIcons = {
+  shirt: <path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a3 3 0 0 1-6 0Z" />,
+  sticker: (
+    <>
+      <path d="M20 12a8 8 0 1 1-8-8h3l5 5v3Z" />
+      <path d="M15 4v3a2 2 0 0 0 2 2h3" />
+    </>
+  ),
+  gift: (
+    <>
+      <rect x="3" y="8" width="18" height="4" rx="1" />
+      <path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8Zm0 0s1.5-4.5 4-3.5S15 8 12 8Z" />
+    </>
+  ),
+  package: (
+    <>
+      <path d="m3 7.5 9-4.5 9 4.5v9L12 21l-9-4.5v-9Z" />
+      <path d="m3 7.5 9 4.5 9-4.5M12 12v9M7.5 5.2l9 4.6" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+      <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="M10 3c.7 3.8 2.2 5.3 6 6-3.8.7-5.3 2.2-6 6-.7-3.8-2.2-5.3-6-6 3.8-.7 5.3-2.2 6-6Z" />
+      <path d="M18 14c.4 1.9 1.1 2.6 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.4 2.6-1.1 3-3Z" />
+    </>
+  ),
+  leaf: (
+    <>
+      <path d="M5 19C5 10 10 5 20 4c-.5 10-5.5 15-14 15H5Z" />
+      <path d="M5 19 13 11" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" />
+      <circle cx="8" cy="8" r="1.5" />
+    </>
+  ),
+  star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z" />,
+  printer: (
+    <>
+      <path d="M7 9V3h10v6" />
+      <rect x="3" y="9" width="18" height="8" rx="2" />
+      <path d="M7 14h10v7H7v-7Z" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2V5Z" />
+      <path d="M4 20a2 2 0 0 0 2 1h14v-3" />
+    </>
+  ),
+  chat: <path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7L4 19.5Z" />,
+  heart: <path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.4 12 20 12 20Z" />,
+  pencil: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </>
+  ),
+  wallet: (
+    <>
+      <path d="M4 7a2 2 0 0 1 2-2h12v4" />
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M16 13.5h.01" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="2" />
+      <path d="m3 17 5-4 4 3 3-2 6 4" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
+} as const;
+
+export type NavIconName = keyof typeof navIcons;
+export const NAV_ICON_NAMES = Object.keys(navIcons) as NavIconName[];
+
+export function isNavIconName(name: string | null | undefined): name is NavIconName {
+  return !!name && Object.hasOwn(navIcons, name);
+}
+
+/** Draws a menu icon by name. Unknown names draw nothing. */
+export function NavIcon({ name, ...p }: IconProps & { name: string | null | undefined }) {
+  if (!isNavIconName(name)) return null;
+  return <Svg {...p}>{navIcons[name]}</Svg>;
+}

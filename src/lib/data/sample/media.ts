@@ -6,30 +6,45 @@
 import type { MediaRow } from "@/lib/types";
 import { sampleId, SAMPLE_TIME } from "./ids";
 
-const svg = (
+function media(
   n: number,
   storage_path: string,
+  mime_type: MediaRow["mime_type"],
   alt_text: string,
   width: number,
   height: number,
-  folder = "general",
-): MediaRow => ({
-  id: sampleId("a1", n),
-  storage_path,
-  file_name: storage_path.split("/").pop() ?? storage_path,
-  mime_type: "image/svg+xml",
-  size_bytes: 4096,
-  width,
-  height,
-  alt_text,
-  folder,
-  uploaded_by: null,
-  created_at: SAMPLE_TIME,
-  updated_at: SAMPLE_TIME,
-});
+  size_bytes: number,
+): MediaRow {
+  return {
+    id: sampleId("a1", n),
+    storage_path,
+    file_name: storage_path.split("/").pop() ?? storage_path,
+    mime_type,
+    size_bytes,
+    width,
+    height,
+    alt_text,
+    folder: storage_path.split("/")[0],
+    uploaded_by: null,
+    created_at: SAMPLE_TIME,
+    updated_at: SAMPLE_TIME,
+  };
+}
 
 export const sampleMedia: MediaRow[] = [
-  svg(1, "brand/vmom-logo.svg", "VMOM logo", 1035, 625, "brand"),
+  media(1, "brand/vmom-logo.svg", "image/svg+xml", "VMOM logo", 1035, 625, 32357),
+  // Cropped from Rachelle's banner "Customised Premium Box.jpg"
+  media(2, "menu/packaging-card.webp", "image/webp", "Custom premium gift boxes and packaging", 640, 320, 25610),
+  // Original placeholder illustrations (replace with real photos later)
+  media(3, "menu/apparel-card.svg", "image/svg+xml", "Navy and white custom printed T-shirts", 640, 320, 1400),
+  media(4, "menu/budget-card.svg", "image/svg+xml", "Price tags", 640, 320, 1300),
+  media(5, "menu/projects-card.svg", "image/svg+xml", "Assorted custom stickers and badges", 640, 320, 1300),
 ];
 
 export const SAMPLE_LOGO_ID = sampleId("a1", 1);
+
+export const sampleMediaId = (storagePath: string) => {
+  const found = sampleMedia.find((m) => m.storage_path === storagePath);
+  if (!found) throw new Error(`Unknown sample media: ${storagePath}`);
+  return found.id;
+};
