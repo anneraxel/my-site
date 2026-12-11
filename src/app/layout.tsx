@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { getBranding, getSiteSettings } from "@/lib/data/settings";
 import { themeStyle } from "@/lib/brand/theme";
+import { Nunito_Sans } from "next/font/google";
 import "./globals.css";
+
+/** Free Avenir look-alike for devices without Avenir (files are stored with the site, not loaded from Google). */
+const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito-sans", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings, logo } = await getBranding();
@@ -19,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const settings = await getSiteSettings();
   return (
-    <html lang="en" className="h-full" style={themeStyle(settings)}>
+    <html lang="en" className={`h-full ${nunitoSans.variable}`} style={themeStyle(settings)}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

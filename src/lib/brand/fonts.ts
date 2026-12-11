@@ -3,10 +3,15 @@
  *
  * Only names on this list are accepted, so a settings value can never inject
  * arbitrary CSS. Each choice maps to a full font stack with fallbacks.
- * These are system fonts (already on visitors' devices, nothing to download).
- * To offer Google Fonts later, add them here and load them in the root layout.
+ * Most are system fonts (already on visitors' devices, nothing to download).
+ *
+ * Avenir is a paid font: Macs and iPhones have it built in, other devices
+ * fall back to Nunito Sans, a free look-alike stored with the site
+ * (loaded in src/app/layout.tsx as --font-nunito-sans). To show real Avenir
+ * everywhere, buy a web licence and add the font files.
  */
 export const FONT_STACKS = {
+  Avenir: '"Avenir Next", Avenir, var(--font-nunito-sans), "Nunito Sans", Arial, sans-serif',
   Arial: 'Arial, "Helvetica Neue", Helvetica, sans-serif',
   Helvetica: '"Helvetica Neue", Helvetica, Arial, sans-serif',
   Verdana: "Verdana, Geneva, Tahoma, sans-serif",

@@ -1,7 +1,7 @@
 /**
  * SAMPLE DATA — the single row of public.site_settings.
  * Brand values Rachelle supplied: name VMOM, colours #00417B (navy) and
- * #FCD512 (yellow) with white and black, Arial. Contact details: none yet.
+ * #FCD512 (yellow) with white and black, Avenir. Contact details: none yet.
  * Everything else (tagline, SEO text) is placeholder copy to edit in the admin.
  */
 import type { SiteSettingsRow } from "@/lib/types";
@@ -22,7 +22,7 @@ export const sampleSiteSettings: SiteSettingsRow = {
       background: "#FFFFFF",
       text: "#000000",
     },
-    fonts: { heading: "Arial", body: "Arial" },
+    fonts: { heading: "Avenir", body: "Avenir" },
     contact: {
       email: "",
       phone: "",
