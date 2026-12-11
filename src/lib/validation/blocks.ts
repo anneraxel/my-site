@@ -4,10 +4,10 @@ import { z } from "zod";
  * Props for each page section ("block") type, validated with Zod.
  * The same schemas will validate the section editor in the admin (Phase 3).
  *
- * Built so far: rich_text, category_grid, product_row, category_rows,
+ * Built so far: hero_slider, rich_text, category_grid, product_row, category_rows,
  * testimonials, process_steps, cta_banner, contact_form.
  * Not built yet (sections of these types are skipped on the site and
- * listed as unfinished): hero_slider, features, logo_strip, faq,
+ * listed as unfinished): features, logo_strip, faq,
  * image_text, enquiry_form.
  */
 
@@ -50,6 +50,31 @@ const linkHref = z
     (v) => (v.startsWith("/") && !v.startsWith("//")) || /^https:\/\/\S+$/.test(v) || /^mailto:\S+@\S+$/.test(v),
     "Use a page path like /contact, a full https:// link or a mailto: link",
   );
+
+/**
+ * Banner slider at the top of a page. One slide shows as a still banner;
+ * more slides rotate (pausing on hover, and never for visitors who turn off motion).
+ */
+export const heroSliderProps = z.object({
+  slides: z
+    .array(
+      z.object({
+        image_id: z.uuid(),
+        /** Optional taller picture for phones. */
+        mobile_image_id: z.uuid().nullable().default(null),
+        /** Describe the picture, including any words written on it. */
+        alt: text(200).default(""),
+        /** Optional words shown on top of the picture (leave empty if the picture has its own text). */
+        headline: text(120).default(""),
+        text: text(300).default(""),
+        button_label: text(40).default(""),
+        link: z.union([linkHref, z.literal("")]).default(""),
+      }),
+    )
+    .min(1)
+    .max(8),
+  autoplay_seconds: z.number().int().min(0).max(30).default(6), // 0 = no automatic rotation
+});
 
 /** One row of products for every category that has products ("All products" page). */
 export const categoryRowsProps = z.object({
@@ -119,6 +144,7 @@ export const contactFormProps = z.object({
 });
 
 export const blockPropsSchemas = {
+  hero_slider: heroSliderProps,
   rich_text: richTextProps,
   category_grid: categoryGridProps,
   product_row: productRowProps,
@@ -132,6 +158,7 @@ export const blockPropsSchemas = {
 export type BuiltBlockType = keyof typeof blockPropsSchemas;
 
 export type ParsedBlock =
+  | { id: string; type: "hero_slider"; props: z.infer<typeof heroSliderProps> }
   | { id: string; type: "rich_text"; props: z.infer<typeof richTextProps> }
   | { id: string; type: "category_grid"; props: z.infer<typeof categoryGridProps> }
   | { id: string; type: "product_row"; props: z.infer<typeof productRowProps> }

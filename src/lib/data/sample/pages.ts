@@ -7,6 +7,7 @@
 import type { BlockRow, PageRow } from "@/lib/types";
 import { sampleId, SAMPLE_TIME } from "./ids";
 import { sampleCategoryId, sampleTagId } from "./catalog";
+import { sampleMediaId } from "./media";
 
 function page(n: number, slug: string, title: string, is_system: boolean, blocks: BlockRow[] = []): PageRow {
   return {
@@ -28,6 +29,21 @@ function page(n: number, slug: string, title: string, is_system: boolean, blocks
 }
 
 const homeBlocks: BlockRow[] = [
+  {
+    id: "home-banner",
+    type: "hero_slider",
+    visible: true,
+    props: {
+      slides: [
+        {
+          image_id: sampleMediaId("banners/premium box.jpg"),
+          alt: "Premium packaging box: custom rigid gift boxes",
+          link: "/category/packaging",
+        },
+      ],
+      autoplay_seconds: 6,
+    },
+  },
   {
     id: "home-intro",
     type: "rich_text",

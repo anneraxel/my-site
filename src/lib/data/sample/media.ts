@@ -72,6 +72,8 @@ export const sampleMedia: MediaRow[] = [
   // Colour-range pictures (second picture in product galleries)
   media(80, "products/tshirt-colours.svg", "image/svg+xml", "T-shirt colour range", 600, 600, 6000),
   media(81, "products/polo-colours.svg", "image/svg+xml", "Polo shirt colour range", 600, 600, 9000),
+  // Rachelle's own banner (supplied Dec 2026). The words are part of the picture.
+  media(90, "banners/premium box.jpg", "image/jpeg", "Premium packaging box: custom rigid gift boxes", 1920, 561, 230708),
   // Original placeholder category pictures (round thumbnails)
   ...[
     ["t-shirts", "T-shirt"],
