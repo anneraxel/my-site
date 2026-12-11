@@ -32,7 +32,7 @@ const list: SampleProduct[] = [
   { colour: "Navy", gsm: 160, material: "Cotton blend", colours: 18, sizes: "XS–3XL", tags: ["best-sellers", "event-giveaways"], badge: "Best Seller", publishedDay: 2 },
   { colour: "Red", gsm: 150, material: "Dri-fit polyester", colours: 15, sizes: "XS–3XL", tags: ["best-sellers", "event-giveaways"], badge: "Best Seller", publishedDay: 2 },
   { colour: "Maroon", gsm: 200, material: "Heavy cotton", colours: 12, sizes: "S–4XL", tags: ["best-sellers"], badge: "Best Seller", publishedDay: 3 },
-  { colour: "Royal blue", gsm: 160, material: "100% cotton", colours: 20, sizes: "XS–5XL", tags: ["best-sellers"], badge: null, publishedDay: 3 },
+  { colour: "Royal blue", gsm: 160, material: "100% cotton", colours: 20, sizes: "XS–5XL", tags: ["best-sellers"], badge: "Best Seller", publishedDay: 3 },
   { colour: "Sky blue", gsm: 140, material: "Recycled polyester", colours: 10, sizes: "XS–3XL", tags: ["eco-friendly", "event-giveaways"], badge: null, publishedDay: 4 },
   { colour: "Yellow", gsm: 180, material: "Organic cotton", colours: 14, sizes: "XS–3XL", tags: ["eco-friendly"], badge: null, publishedDay: 5 },
   { colour: "Forest green", gsm: 220, material: "Oversized heavy cotton", colours: 8, sizes: "S–3XL", tags: ["new-arrivals"], badge: "New", publishedDay: 9 },
@@ -97,10 +97,11 @@ list.forEach((p, i) => {
   });
 
   [
-    ["Material", p.material],
-    ["Weight", `${p.gsm} gsm`],
+    // The first two specs are shown as small tags on product cards.
     ["Colours", `${p.colours} colours`],
     ["Sizes", p.sizes],
+    ["Material", p.material],
+    ["Weight", `${p.gsm} gsm`],
     ["Print methods", "Screen print, DTF, embroidery"],
   ].forEach(([label, value], position) =>
     sampleProductSpecs.push({ id: sampleId("b3", n * 10 + position), product_id: id, label, value, position }),

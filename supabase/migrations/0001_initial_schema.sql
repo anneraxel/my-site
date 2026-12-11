@@ -199,6 +199,7 @@ create table public.tags (
   name             text not null check (char_length(name) between 1 and 80),
   slug             public.slug not null unique,
   description      text not null default '' check (char_length(description) <= 2000),
+  layout           text not null default 'grid' check (layout in ('grid', 'ranked')),  -- 'ranked' numbers products (e.g. Best Sellers)
   position         integer not null default 0,
   is_visible       boolean not null default true,
   seo_title        text check (char_length(seo_title) <= 120),

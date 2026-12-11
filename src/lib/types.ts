@@ -64,6 +64,7 @@ export interface TagRow {
   name: string;
   slug: string;
   description: string;
+  layout: "grid" | "ranked"; // "ranked" numbers the products, e.g. Best Sellers
   position: number;
   is_visible: boolean;
   seo_title: string | null;

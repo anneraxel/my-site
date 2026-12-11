@@ -63,3 +63,81 @@ export async function getCollectionLink(
   return cat ? { name: cat.name, slug: cat.slug, href: `/category/${cat.slug}` } : null;
 }
 
+
+export interface CollectionPageData {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  layout: "grid" | "ranked";
+  seo_title: string | null;
+  seo_description: string | null;
+}
+
+/** A visible collection (tag) by slug, for /collections/[slug]. */
+export async function getCollectionBySlug(slug: string): Promise<CollectionPageData | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.catalog);
+
+  const tag = sampleTags.find((t) => t.slug === slug && t.is_visible);
+  if (!tag) return null;
+  return {
+    id: tag.id,
+    name: tag.name,
+    slug: tag.slug,
+    description: tag.description,
+    layout: tag.layout,
+    seo_title: tag.seo_title,
+    seo_description: tag.seo_description,
+  };
+}
+
+export interface CategoryPageData {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  image: ImageData | null;
+  parent: { name: string; href: string } | null;
+  subcategories: CategorySummary[];
+}
+
+/** A visible category by slug, with its parent and subcategories, for /category/[slug]. */
+export async function getCategoryBySlug(slug: string): Promise<CategoryPageData | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.products, CACHE_TAGS.media);
+
+  const cat = sampleCategories.find((c) => c.slug === slug && c.is_visible);
+  if (!cat) return null;
+  const parentRow = cat.parent_id ? sampleCategories.find((c) => c.id === cat.parent_id && c.is_visible) : undefined;
+  const childIds = sampleCategories
+    .filter((c) => c.parent_id === cat.id && c.is_visible)
+    .sort((a, b) => a.position - b.position)
+    .map((c) => c.id);
+  const media = cat.image_id ? sampleMedia.find((m) => m.id === cat.image_id) : undefined;
+
+  return {
+    id: cat.id,
+    name: cat.name,
+    slug: cat.slug,
+    description: cat.description,
+    seo_title: cat.seo_title,
+    seo_description: cat.seo_description,
+    image: media ? toImageData(media) : null,
+    parent: parentRow ? { name: parentRow.name, href: `/category/${parentRow.slug}` } : null,
+    subcategories: await getCategorySummaries(childIds),
+  };
+}
+
+/** Slugs to pre-build at deploy time. */
+export async function getAllCategorySlugs(): Promise<string[]> {
+  return sampleCategories.filter((c) => c.is_visible).map((c) => c.slug);
+}
+
+export async function getAllCollectionSlugs(): Promise<string[]> {
+  return sampleTags.filter((t) => t.is_visible).map((t) => t.slug);
+}

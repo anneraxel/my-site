@@ -6,6 +6,7 @@ import {
   sampleProductCategories,
   sampleProductImages,
   sampleProducts,
+  sampleProductSpecs,
   sampleProductTags,
   sampleTags,
 } from "./sample";
@@ -38,6 +39,8 @@ export interface ProductCardData {
   badge: string | null;
   is_featured: boolean;
   cover: ImageData | null;
+  /** Values of the first two specs (e.g. "24 colours", "XS–5XL"), shown as small tags. */
+  highlights: string[];
 }
 
 export interface ProductSearchResult {
@@ -48,7 +51,7 @@ export interface ProductSearchResult {
 /**
  * Published products only, filtered, sorted and paginated.
  * Mirrors public.search_products() in the migration so Phase 4 can call
- * that function with the same parameters.
+ * that function with the same parameters (highlights come from product_specs).
  */
 export async function searchProducts(params: ProductSearchParams = {}): Promise<ProductSearchResult> {
   "use cache";
@@ -126,6 +129,11 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
       badge: p.badge,
       is_featured: p.is_featured,
       cover: media ? toImageData(media, coverRow.alt_text || p.name) : null,
+      highlights: sampleProductSpecs
+        .filter((sp) => sp.product_id === p.id)
+        .sort((a, b) => a.position - b.position)
+        .slice(0, 2)
+        .map((sp) => sp.value),
     };
   });
 

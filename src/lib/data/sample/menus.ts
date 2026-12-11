@@ -199,6 +199,9 @@ const footer: ItemInput[] = [
   },
 ];
 
+const sub = (items: [string, string][]): ItemInput[] =>
+  items.map(([label, slug]) => ({ label, link: category(slug) }));
+
 const sidebar: ItemInput[] = [
   {
     label: "Browse products",
@@ -211,30 +214,39 @@ const sidebar: ItemInput[] = [
         label: "Apparel",
         link: category("apparel"),
         icon: "shirt",
-        children: [
-          { label: "T-Shirts", link: category("t-shirts") },
-          { label: "Polo Shirts", link: category("polo-shirts") },
-          { label: "Hoodies", link: category("hoodies") },
-        ],
+        children: sub([
+          ["T-Shirts", "t-shirts"],
+          ["Polo Shirts", "polo-shirts"],
+          ["Hoodies", "hoodies"],
+          ["Long-Sleeve Tees", "long-sleeve-tees"],
+          ["Jackets & Outerwear", "jackets-outerwear"],
+        ]),
       },
       {
         label: "Stickers & Labels",
         link: category("stickers-labels"),
         icon: "sticker",
-        children: [
-          { label: "Die-Cut Stickers", link: category("die-cut-stickers") },
-          { label: "Sticker Sheets", link: category("sticker-sheets") },
-          { label: "Product Labels", link: category("product-labels") },
-        ],
+        children: sub([
+          ["Die-Cut Stickers", "die-cut-stickers"],
+          ["Kiss-Cut Stickers", "kiss-cut-stickers"],
+          ["Sticker Sheets", "sticker-sheets"],
+          ["Vinyl Stickers", "vinyl-stickers"],
+          ["Transparent Stickers", "transparent-stickers"],
+          ["Product Labels", "product-labels"],
+          ["Roll Labels", "roll-labels"],
+        ]),
       },
       {
         label: "Packaging",
         link: category("packaging"),
         icon: "package",
-        children: [
-          { label: "Mailer Boxes", link: category("mailer-boxes") },
-          { label: "Paper Bags", link: category("paper-bags") },
-        ],
+        children: sub([
+          ["Mailer Boxes", "mailer-boxes"],
+          ["Rigid Gift Boxes", "rigid-gift-boxes"],
+          ["Magnetic Closure Boxes", "magnetic-closure-boxes"],
+          ["Folding Carton Boxes", "folding-carton-boxes"],
+          ["Paper Bags", "paper-bags"],
+        ]),
       },
       { label: "Shop by Budget", link: url("/products?sort=price_asc"), icon: "wallet" },
     ],
@@ -244,11 +256,24 @@ const sidebar: ItemInput[] = [
     link: none,
     icon: "gift",
     children: [
+      {
+        label: "Corporate Gifts",
+        link: category("corporate-gifts"),
+        icon: "gift",
+        children: sub([
+          ["Drinkware", "drinkware"],
+          ["Tote Bags", "tote-bags"],
+          ["Notebooks & Stationery", "notebooks-stationery"],
+          ["Lanyards", "lanyards"],
+          ["Umbrellas", "umbrellas"],
+        ]),
+      },
       { label: "Drinkware", link: category("drinkware"), icon: "cup" },
       { label: "Tote Bags", link: category("tote-bags"), icon: "bag" },
       { label: "Notebooks & Stationery", link: category("notebooks-stationery"), icon: "book" },
+      { label: "Lanyards", link: category("lanyards"), icon: "tag" },
       { label: "Eco-Friendly Gifts", link: tag("eco-friendly"), icon: "leaf" },
-      { label: "Event Giveaways", link: tag("event-giveaways"), icon: "tag" },
+      { label: "Event Giveaways", link: tag("event-giveaways"), icon: "star" },
     ],
   },
 ];
