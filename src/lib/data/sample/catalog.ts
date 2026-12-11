@@ -4,6 +4,7 @@
  */
 import type { CategoryRow, TagRow } from "@/lib/types";
 import { sampleId, SAMPLE_TIME } from "./ids";
+import { sampleMedia } from "./media";
 
 let categoryCount = 0;
 function category(
@@ -76,6 +77,12 @@ export const sampleCategories: CategoryRow[] = [
   category("Mailer Boxes", "mailer-boxes", "Sturdy printed boxes for shipping and gifting.", packaging.id, 0),
   category("Paper Bags", "paper-bags", "Branded paper bags for shops and events.", packaging.id, 1),
 ];
+
+// Categories with a sample picture in /public/media/categories/<slug>.svg
+for (const cat of sampleCategories) {
+  const picture = sampleMedia.find((m) => m.storage_path === `categories/${cat.slug}.svg`);
+  if (picture) cat.image_id = picture.id;
+}
 
 let tagCount = 0;
 function tag(name: string, slug: string, description: string, position: number): TagRow {

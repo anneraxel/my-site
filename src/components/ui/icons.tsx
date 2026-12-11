@@ -254,6 +254,18 @@ const navIcons = {
       <path d="M12 11v5M12 8h.01" />
     </>
   ),
+  cup: (
+    <>
+      <path d="M5 6h11v9a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V6Z" />
+      <path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16" />
+    </>
+  ),
+  bag: (
+    <>
+      <path d="M5 8h14l-1 13H6L5 8Z" />
+      <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+    </>
+  ),
 } as const;
 
 export type NavIconName = keyof typeof navIcons;
@@ -264,7 +276,7 @@ export function isNavIconName(name: string | null | undefined): name is NavIconN
 }
 
 /** Draws a menu icon by name. Unknown names draw nothing. */
-export function NavIcon({ name, ...p }: IconProps & { name: string | null | undefined }) {
+export function NavIcon({ icon: name, ...p }: IconProps & { icon: string | null | undefined }) {
   if (!isNavIconName(name)) return null;
   return <Svg {...p}>{navIcons[name]}</Svg>;
 }

@@ -8,6 +8,8 @@
  *             other groups show icon lists with the group name as heading.
  *   The level-1 description + link fill the drop-down's bottom bar.
  * Footer: each top-level item is a column heading; its children are links.
+ * Sidebar (homepage): each top-level item is a card heading; its children are
+ *   links, and their children fold out as sub-links.
  */
 import type { MenuItemRow, MenuRow } from "@/lib/types";
 import { sampleId, SAMPLE_TIME } from "./ids";
@@ -18,10 +20,12 @@ import { sampleMediaId } from "./media";
 export const sampleMenus: MenuRow[] = [
   { id: sampleId("f1", 1), key: "header", name: "Main navigation", created_at: SAMPLE_TIME, updated_at: SAMPLE_TIME },
   { id: sampleId("f1", 2), key: "footer", name: "Footer links", created_at: SAMPLE_TIME, updated_at: SAMPLE_TIME },
+  { id: sampleId("f1", 3), key: "sidebar", name: "Homepage sidebar", created_at: SAMPLE_TIME, updated_at: SAMPLE_TIME },
 ];
 
 const HEADER = sampleMenus[0].id;
 const FOOTER = sampleMenus[1].id;
+const SIDEBAR = sampleMenus[2].id;
 
 type Link =
   | { link_type: "url"; url: string }
@@ -195,10 +199,65 @@ const footer: ItemInput[] = [
   },
 ];
 
+const sidebar: ItemInput[] = [
+  {
+    label: "Browse products",
+    link: none,
+    icon: "shirt",
+    children: [
+      { label: "Best Sellers", link: tag("best-sellers"), icon: "trophy" },
+      { label: "New Arrivals", link: tag("new-arrivals"), icon: "sparkles" },
+      {
+        label: "Apparel",
+        link: category("apparel"),
+        icon: "shirt",
+        children: [
+          { label: "T-Shirts", link: category("t-shirts") },
+          { label: "Polo Shirts", link: category("polo-shirts") },
+          { label: "Hoodies", link: category("hoodies") },
+        ],
+      },
+      {
+        label: "Stickers & Labels",
+        link: category("stickers-labels"),
+        icon: "sticker",
+        children: [
+          { label: "Die-Cut Stickers", link: category("die-cut-stickers") },
+          { label: "Sticker Sheets", link: category("sticker-sheets") },
+          { label: "Product Labels", link: category("product-labels") },
+        ],
+      },
+      {
+        label: "Packaging",
+        link: category("packaging"),
+        icon: "package",
+        children: [
+          { label: "Mailer Boxes", link: category("mailer-boxes") },
+          { label: "Paper Bags", link: category("paper-bags") },
+        ],
+      },
+      { label: "Shop by Budget", link: url("/products?sort=price_asc"), icon: "wallet" },
+    ],
+  },
+  {
+    label: "Corporate gifts",
+    link: none,
+    icon: "gift",
+    children: [
+      { label: "Drinkware", link: category("drinkware"), icon: "cup" },
+      { label: "Tote Bags", link: category("tote-bags"), icon: "bag" },
+      { label: "Notebooks & Stationery", link: category("notebooks-stationery"), icon: "book" },
+      { label: "Eco-Friendly Gifts", link: tag("eco-friendly"), icon: "leaf" },
+      { label: "Event Giveaways", link: tag("event-giveaways"), icon: "tag" },
+    ],
+  },
+];
+
 function buildMenus(): MenuItemRow[] {
   const rows: MenuItemRow[] = [];
   flatten(HEADER, header, null, rows);
   flatten(FOOTER, footer, null, rows);
+  flatten(SIDEBAR, sidebar, null, rows);
   return rows;
 }
 

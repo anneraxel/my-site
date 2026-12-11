@@ -10,3 +10,10 @@ export { sampleSiteSettings } from "./settings";
 export { sampleCategories, sampleTags } from "./catalog";
 export { samplePages } from "./pages";
 export { sampleMenus, sampleMenuItems } from "./menus";
+export {
+  sampleProducts,
+  sampleProductCategories,
+  sampleProductTags,
+  sampleProductImages,
+  sampleProductSpecs,
+} from "./products";

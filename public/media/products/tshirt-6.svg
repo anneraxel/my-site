@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <!-- SAMPLE IMAGE: original placeholder drawn for VMOM sample content -->
+  <rect width="600" height="600" fill="#F3F4F6"/>
+  <ellipse cx="300" cy="530" rx="170" ry="16" fill="#000" opacity=".06"/>
+  <g transform="translate(300 300) scale(1.25) translate(-300 -290)">
+  <path d="M228 120 140 162l30 78 40-18v238h180V222l40 18 30-78-88-42c-8 30-34 48-62 48s-54-18-62-48Z" fill="#2457C5"  stroke-linejoin="round"/>
+  <path d="M238 124c10 26 34 40 62 40s52-14 62-40" fill="none" stroke="#002f9d" stroke-width="10" stroke-linecap="round"/>
+  <path d="M210 222v40M390 222v40" stroke="#0b3eac" stroke-width="4" opacity=".5"/>
+  </g>
+</svg>

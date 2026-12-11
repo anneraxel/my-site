@@ -1,30 +1,30 @@
+import { notFound } from "next/navigation";
+import { getPublishedPage } from "@/lib/data/pages";
+import { getMenu } from "@/lib/data/menus";
 import { Container } from "@/components/ui/container";
-import { ButtonLink } from "@/components/ui/button";
+import { RenderBlocks } from "@/components/sections/render-blocks";
+import { SidebarNav } from "@/components/site/sidebar-nav";
 
 /**
- * TEMPORARY PLACEHOLDER (Phase 2, step 1).
- * Step 2 replaces this with the homepage built from the "home" page's
- * sections in the database. Not finished functionality.
+ * Homepage: the "home" page's sections, with the catalogue sidebar on the
+ * left on large screens (layout Rachelle chose, modelled on the reference).
  */
-export default function HomePage() {
+export default async function HomePage() {
+  const [page, sidebar] = await Promise.all([getPublishedPage("home"), getMenu("sidebar")]);
+  if (!page) notFound();
+
   return (
-    <Container className="py-20">
-      <div className="rounded-[var(--radius-card)] border-2 border-dashed border-line bg-surface p-10 text-center">
-        <p className="text-sm font-bold tracking-wider text-muted uppercase">Placeholder</p>
-        <h1 className="mt-3 text-3xl font-black text-primary">Homepage sections arrive in step 2</h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted">
-          This box is temporary. For now, check the header, menus and footer around it.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="/products">Primary button</ButtonLink>
-          <ButtonLink href="/products" variant="secondary">
-            Secondary button
-          </ButtonLink>
-          <ButtonLink href="/products" variant="outline">
-            Outline button
-          </ButtonLink>
+    <div className="bg-surface">
+      <Container className="flex items-start gap-6 py-6 lg:py-8">
+        {sidebar.length > 0 && (
+          <aside className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-60 shrink-0 overflow-y-auto lg:block">
+            <SidebarNav items={sidebar} />
+          </aside>
+        )}
+        <div className="min-w-0 flex-1 space-y-6">
+          <RenderBlocks blocks={page.blocks} />
         </div>
-      </div>
-    </Container>
+      </Container>
+    </div>
   );
 }

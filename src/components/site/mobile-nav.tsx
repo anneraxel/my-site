@@ -82,7 +82,7 @@ function MobileLink({ item }: { item: NavItem }) {
       <Link href={item.href} target={item.newTab ? "_blank" : undefined} className={rowLink}>
         {item.icon && (
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-            <NavIcon name={item.icon} size={16} />
+            <NavIcon icon={item.icon} size={16} />
           </span>
         )}
         <span className="font-bold">{item.label}</span>

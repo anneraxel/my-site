@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <!-- SAMPLE IMAGE: original placeholder drawn for VMOM sample content -->
+  <rect width="300" height="300" fill="#E5EDF5"/>
+  <rect x="90" y="70" width="110" height="160" rx="18" fill="#FFFFFF" stroke="#00417B" stroke-width="6"/><path d="M200 110h20a26 26 0 0 1 0 52h-20" fill="none" stroke="#00417B" stroke-width="10"/><path d="M122 140l23 20 23-20" fill="none" stroke="#FCD512" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M122 168l23 20 23-20" fill="none" stroke="#00417B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

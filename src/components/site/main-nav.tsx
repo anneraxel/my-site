@@ -143,7 +143,7 @@ function IconTile({ name, index, size = "md" }: { name: string | null; index: nu
   const box = size === "sm" ? "size-7 rounded-lg" : "size-10 rounded-xl";
   return (
     <span className={`flex shrink-0 items-center justify-center ${box} ${ICON_TONES[index % ICON_TONES.length]}`}>
-      <NavIcon name={name} size={size === "sm" ? 15 : 20} />
+      <NavIcon icon={name} size={size === "sm" ? 15 : 20} />
     </span>
   );
 }

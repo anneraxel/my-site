@@ -39,6 +39,32 @@ export const sampleMedia: MediaRow[] = [
   media(3, "menu/apparel-card.svg", "image/svg+xml", "Navy and white custom printed T-shirts", 640, 320, 1400),
   media(4, "menu/budget-card.svg", "image/svg+xml", "Price tags", 640, 320, 1300),
   media(5, "menu/projects-card.svg", "image/svg+xml", "Assorted custom stickers and badges", 640, 320, 1300),
+  // Original placeholder T-shirt pictures for the sample products "T-Shirt 1" to "T-Shirt 10"
+  ...[
+    "White",
+    "Black",
+    "Navy",
+    "Red",
+    "Maroon",
+    "Royal blue",
+    "Sky blue",
+    "Yellow",
+    "Forest green",
+    "Grey melange",
+  ].map((colour, i) =>
+    media(10 + i, `products/tshirt-${i + 1}.svg`, "image/svg+xml", `${colour} T-shirt`, 600, 600, 1200),
+  ),
+  // Original placeholder category pictures (round thumbnails)
+  ...[
+    ["t-shirts", "T-shirt"],
+    ["polo-shirts", "Polo shirt"],
+    ["hoodies", "Hoodie"],
+    ["die-cut-stickers", "Star-shaped die-cut sticker"],
+    ["sticker-sheets", "Sticker sheet"],
+    ["mailer-boxes", "Mailer box"],
+    ["drinkware", "Printed mug"],
+    ["tote-bags", "Tote bag"],
+  ].map(([slug, alt], i) => media(30 + i, `categories/${slug}.svg`, "image/svg+xml", alt, 300, 300, 1000)),
 ];
 
 export const SAMPLE_LOGO_ID = sampleId("a1", 1);

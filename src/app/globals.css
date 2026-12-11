@@ -98,3 +98,54 @@
 html:has(dialog[open]:modal) {
   overflow: hidden;
 }
+
+/* Formatted text from the CMS (rich_text sections, product descriptions). */
+@layer components {
+  .rich-text {
+    line-height: 1.65;
+  }
+  .rich-text > * + * {
+    margin-top: 0.75rem;
+  }
+  .rich-text a {
+    color: var(--color-primary);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rich-text strong,
+  .rich-text b {
+    font-weight: 700;
+  }
+  .rich-text ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .rich-text ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .rich-text h2,
+  .rich-text h3,
+  .rich-text h4 {
+    font-weight: 700;
+    color: var(--color-primary);
+  }
+  .rich-text h2 {
+    font-size: 1.5rem;
+  }
+  .rich-text h3 {
+    font-size: 1.25rem;
+  }
+  .rich-text blockquote {
+    border-left: 4px solid var(--color-secondary);
+    padding-left: 1rem;
+    color: var(--color-muted);
+  }
+}
+
+/* Thin, brand-coloured horizontal scrollbar for scrolling rows. */
+.scroll-row {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) var(--color-surface);
+}
