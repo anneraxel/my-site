@@ -28,33 +28,64 @@ function page(n: number, slug: string, title: string, is_system: boolean, blocks
   };
 }
 
+/**
+ * Homepage hero (layout modelled on the reference). Copy is original.
+ * PLACEHOLDER: badges ("Low minimum order", "Delivery in Singapore") and the
+ * product pictures are samples; confirm the wording and swap in real photos.
+ */
 const homeBlocks: BlockRow[] = [
   {
-    id: "home-banner",
+    id: "home-hero",
     type: "hero_slider",
     visible: true,
     props: {
+      layout: "split",
+      heading: "Custom Merch & Packaging for Your Brand",
+      heading_highlight: "Merch & Packaging",
+      lead: "Quality printing, fair prices",
+      text:
+        "Custom T-shirts, stickers, corporate gifts and packaging for businesses, schools and events in " +
+        "Singapore. Check prices in seconds with our Instant Price Quote.",
+      button_label: "Browse all products",
+      button_link: "/products",
+      note: "Free quote, no obligation",
+      badges: [
+        { icon: "bolt", label: "Instant price quote" },
+        { icon: "package", label: "Low minimum order" },
+        { icon: "truck", label: "Delivery in Singapore" },
+      ],
+      rating: { value: 4.7, label: "6 Google reviews", link: "/reviews" },
       slides: [
         {
-          image_id: sampleMediaId("banners/premium box.jpg"),
-          alt: "Premium packaging box: custom rigid gift boxes",
+          image_id: sampleMediaId("products/polo-5.svg"),
+          alt: "Navy custom polo shirt",
+          headline: "Custom Polo Shirts",
+          text: "Smart and professional for your team",
+          link: "/category/polo-shirts",
+        },
+        {
+          image_id: sampleMediaId("products/tshirt-6.svg"),
+          alt: "Royal blue custom T-shirt",
+          headline: "Custom T-Shirts",
+          text: "Comfy tees for events and giveaways",
+          link: "/category/t-shirts",
+        },
+        {
+          image_id: sampleMediaId("categories/mailer-boxes.svg"),
+          alt: "Custom printed mailer box",
+          headline: "Custom Packaging",
+          text: "Boxes that make your brand stand out",
           link: "/category/packaging",
         },
+        {
+          image_id: sampleMediaId("categories/die-cut-stickers.svg"),
+          alt: "Star-shaped die-cut sticker",
+          headline: "Custom Stickers",
+          text: "Any shape, any size",
+          link: "/category/stickers-labels",
+        },
       ],
-      autoplay_seconds: 6,
-    },
-  },
-  {
-    id: "home-intro",
-    type: "rich_text",
-    visible: true,
-    props: {
-      heading: "Custom T-Shirt Printing",
-      style: "callout",
-      html:
-        "<p>Need <strong>custom T-shirts</strong> for your team, event or brand? Pick a style below, " +
-        "add it to your <strong>enquiry list</strong> and we'll send you a <strong>free quote</strong>.</p>" +
-        '<p>✅ Working with a set budget? Try <a href="/products?sort=price_asc">Shop by Budget</a>.</p>',
+      autoplay_seconds: 5,
     },
   },
   {

@@ -10,15 +10,25 @@ import { CtaBannerSection } from "./cta-banner-section";
 import { ContactFormSection } from "./contact-form-section";
 
 /** Draws a page's sections in order. Section types not built yet are skipped. */
-export function RenderBlocks({ blocks }: { blocks: ParsedBlock[] }) {
+export function RenderBlocks({
+  blocks,
+  fullWidth = false,
+  titleTaken = false,
+}: {
+  blocks: ParsedBlock[];
+  /** Sections are drawn edge to edge at the top of the page (homepage banner). */
+  fullWidth?: boolean;
+  /** Another part of the page already has the main heading (h1). */
+  titleTaken?: boolean;
+}) {
   // The first text section gets the page's main heading (h1), even if a banner comes before it.
-  const titleIndex = blocks.findIndex((b) => b.type === "rich_text");
+  const titleIndex = titleTaken ? -1 : blocks.findIndex((b) => b.type === "rich_text");
   return (
     <>
       {blocks.map((block, index) => {
         switch (block.type) {
           case "hero_slider":
-            return <HeroSliderSection key={block.id} props={block.props} isFirst={index === 0} />;
+            return <HeroSliderSection key={block.id} props={block.props} isFirst={index === 0 && !titleTaken} fullWidth={fullWidth} />;
           case "rich_text":
             return <RichTextSection key={block.id} props={block.props} isFirst={index === titleIndex} />;
           case "category_grid":

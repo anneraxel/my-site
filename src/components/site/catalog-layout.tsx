@@ -11,12 +11,12 @@ import { SidebarNav } from "./sidebar-nav";
  */
 export async function CatalogLayout({
   breadcrumbs,
-  top,
+  hero,
   children,
 }: {
   breadcrumbs?: Crumb[];
-  /** Full-width content above the sidebar and page content (e.g. the homepage banner). */
-  top?: ReactNode;
+  /** Edge-to-edge content above the sidebar and page content (e.g. the homepage banner). */
+  hero?: ReactNode;
   children: ReactNode;
 }) {
   const sidebar = await getMenu("sidebar");
@@ -24,8 +24,8 @@ export async function CatalogLayout({
   return (
     <div className="bg-surface">
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+      {hero}
       <Container className="py-6 lg:py-8">
-        {top && <div className="mb-6">{top}</div>}
         <div className="flex items-start gap-6">
           {sidebar.length > 0 && (
             <aside className="hidden w-60 shrink-0 lg:block">

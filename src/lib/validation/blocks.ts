@@ -52,10 +52,36 @@ const linkHref = z
   );
 
 /**
- * Banner slider at the top of a page. One slide shows as a still banner;
- * more slides rotate (pausing on hover, and never for visitors who turn off motion).
+ * Banner at the top of a page.
+ * layout "banner": full pictures (one = still banner, more = rotating slider).
+ * layout "split": heading, text, button and badges on the left; rotating
+ * pictures with captions on the right, on a full-width tinted band.
+ * Slides rotate, pause on hover, and never move for visitors who turn off motion.
  */
 export const heroSliderProps = z.object({
+  layout: z.enum(["banner", "split"]).default("banner"),
+  // ---- "split" layout only ----
+  heading: text(120).default(""),
+  /** Part of the heading to underline in the accent colour, e.g. "T-Shirt Printing". */
+  heading_highlight: text(60).default(""),
+  /** Short bold phrase that starts the description, e.g. "Good quality, fair prices". */
+  lead: text(80).default(""),
+  text: text(400).default(""),
+  button_label: text(40).default(""),
+  button_link: z.union([linkHref, z.literal("")]).default(""),
+  /** Small line with a tick next to the button. */
+  note: text(120).default(""),
+  badges: z
+    .array(z.object({ icon: text(40).default(""), label: text(40).min(1) }))
+    .max(4)
+    .default([]),
+  rating: z
+    .object({
+      value: z.number().min(0).max(5).default(0), // 0 = hidden
+      label: text(60).default(""), // e.g. "6 Google reviews"
+      link: z.union([linkHref, z.literal("")]).default(""),
+    })
+    .default({ value: 0, label: "", link: "" }),
   slides: z
     .array(
       z.object({
@@ -64,8 +90,10 @@ export const heroSliderProps = z.object({
         mobile_image_id: z.uuid().nullable().default(null),
         /** Describe the picture, including any words written on it. */
         alt: text(200).default(""),
-        /** Optional words shown on top of the picture (leave empty if the picture has its own text). */
+        /** banner: words shown on top of the picture (leave empty if the picture has its own text).
+         *  split: caption title under the picture. */
         headline: text(120).default(""),
+        /** banner: text on the picture. split: caption text. */
         text: text(300).default(""),
         button_label: text(40).default(""),
         link: z.union([linkHref, z.literal("")]).default(""),

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ImageData } from "@/lib/data/media";
 import { buttonClasses } from "@/components/ui/button";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { useAutoRotate } from "./use-auto-rotate";
 
 export interface HeroSlide {
   image: ImageData;
@@ -14,13 +14,6 @@ export interface HeroSlide {
   text: string;
   buttonLabel: string;
   link: string;
-}
-
-const motionQuery = "(prefers-reduced-motion: reduce)";
-function subscribeMotion(callback: () => void) {
-  const mq = window.matchMedia(motionQuery);
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
 }
 
 /**
@@ -37,28 +30,15 @@ export function HeroSlider({
   autoplaySeconds: number;
   priority: boolean;
 }) {
-  const [current, setCurrent] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(motionQuery).matches, () => true);
+  const { current, go, pauseHandlers } = useAutoRotate(slides.length, autoplaySeconds);
   const many = slides.length > 1;
-
-  useEffect(() => {
-    if (!many || paused || reducedMotion || autoplaySeconds === 0) return;
-    const timer = setInterval(() => setCurrent((i) => (i + 1) % slides.length), autoplaySeconds * 1000);
-    return () => clearInterval(timer);
-  }, [many, paused, reducedMotion, autoplaySeconds, slides.length]);
-
-  const go = (i: number) => setCurrent((i + slides.length) % slides.length);
 
   return (
     <section
       aria-roledescription={many ? "carousel" : undefined}
       aria-label="Featured"
       className="relative overflow-hidden rounded-[var(--radius-card)] bg-primary-soft"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      {...pauseHandlers}
     >
       {slides.map((slide, i) => (
         <div
