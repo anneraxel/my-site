@@ -26,12 +26,15 @@ export async function Header() {
   return (
     <>
       {/* Top bar (scrolls away) */}
-      <div className="bg-primary text-sm text-on-primary">
-        <Container className="flex min-h-10 items-center justify-center gap-6 py-2 md:justify-between">
-          {settings.tagline && <p className="hidden md:block">{settings.tagline}</p>}
-          {phoneBlock}
-        </Container>
-      </div>
+      {(settings.tagline || phoneBlock) && (
+        <div className="bg-primary text-sm text-on-primary">
+          <Container className="flex min-h-10 items-center justify-center gap-6 py-2 text-center md:justify-between md:text-left">
+            {/* On phones the phone number wins the space; without one, show the tagline. */}
+            {settings.tagline && <p className={phoneBlock ? "hidden md:block" : undefined}>{settings.tagline}</p>}
+            {phoneBlock}
+          </Container>
+        </div>
+      )}
 
       {/* Main bar (stays at the top while scrolling) */}
       <header className="sticky top-0 z-40 border-b border-line bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
