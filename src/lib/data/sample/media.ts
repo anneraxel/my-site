@@ -74,6 +74,11 @@ export const sampleMedia: MediaRow[] = [
   media(81, "products/polo-colours.svg", "image/svg+xml", "Polo shirt colour range", 600, 600, 9000),
   // Rachelle's own banner (supplied Dec 2026). The words are part of the picture.
   media(90, "banners/premium box.jpg", "image/jpeg", "Premium packaging box: custom rigid gift boxes", 1920, 561, 230708),
+  // Rachelle's own homepage photos (supplied Dec 2026), resized web copies of her originals.
+  media(91, "hero/gift-box.webp", "image/webp", "Black magnetic gift box with a curated corporate gift set", 826, 900, 62464),
+  media(92, "hero/frenchy-tshirt.webp", "image/webp", "White T-shirt with a custom front and back print", 1200, 799, 113614),
+  media(93, "hero/tote-bag.webp", "image/webp", "Canvas tote bag with a custom printed illustration", 521, 900, 98432),
+  media(94, "hero/wine-box.webp", "image/webp", "Premium wine gift box with handle, shown open", 549, 654, 33124),
   // Original placeholder category pictures (round thumbnails)
   ...[
     ["t-shirts", "T-shirt"],
