@@ -9,3 +9,12 @@ export function whatsappHref(number: string): string | null {
   const digits = number.replace(/\D/g, "");
   return digits.length >= 6 ? `https://wa.me/${digits}` : null;
 }
+
+/**
+ * Address for an embedded Google map (no API key needed). Only the visitor's
+ * browser talks to Google; the address comes from site settings.
+ */
+export function mapEmbedSrc(query: string): string | null {
+  const q = query.trim();
+  return q ? `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed` : null;
+}

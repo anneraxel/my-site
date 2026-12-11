@@ -5,10 +5,10 @@ import { z } from "zod";
  * The same schemas will validate the section editor in the admin (Phase 3).
  *
  * Built so far: rich_text, category_grid, product_row, category_rows,
- * testimonials, process_steps, cta_banner.
+ * testimonials, process_steps, cta_banner, contact_form.
  * Not built yet (sections of these types are skipped on the site and
  * listed as unfinished): hero_slider, features, logo_strip, faq,
- * image_text, contact_form, enquiry_form.
+ * image_text, enquiry_form.
  */
 
 const text = (max: number) => z.string().trim().max(max);
@@ -105,6 +105,19 @@ export const ctaBannerProps = z.object({
   show_whatsapp: z.boolean().default(true),
 });
 
+/**
+ * Contact details (from site settings) with a live Google map on the left,
+ * and a "send us a message" form on the right.
+ */
+export const contactFormProps = z.object({
+  details_heading: text(80).default("Contact Us"),
+  form_heading: text(80).default("Send Us A Message"),
+  form_intro: text(300).default(""),
+  /** Small note under the address, e.g. "Visits by appointment only". Empty = hidden. */
+  address_note: text(120).default(""),
+  show_map: z.boolean().default(true),
+});
+
 export const blockPropsSchemas = {
   rich_text: richTextProps,
   category_grid: categoryGridProps,
@@ -113,6 +126,7 @@ export const blockPropsSchemas = {
   testimonials: testimonialsProps,
   process_steps: processStepsProps,
   cta_banner: ctaBannerProps,
+  contact_form: contactFormProps,
 } as const;
 
 export type BuiltBlockType = keyof typeof blockPropsSchemas;
@@ -124,4 +138,5 @@ export type ParsedBlock =
   | { id: string; type: "category_rows"; props: z.infer<typeof categoryRowsProps> }
   | { id: string; type: "testimonials"; props: z.infer<typeof testimonialsProps> }
   | { id: string; type: "process_steps"; props: z.infer<typeof processStepsProps> }
-  | { id: string; type: "cta_banner"; props: z.infer<typeof ctaBannerProps> };
+  | { id: string; type: "cta_banner"; props: z.infer<typeof ctaBannerProps> }
+  | { id: string; type: "contact_form"; props: z.infer<typeof contactFormProps> };

@@ -36,7 +36,11 @@ export async function Footer() {
                 <li key={text} className="flex items-start gap-3">
                   <Icon size={18} className="mt-0.5 shrink-0 text-secondary" />
                   {href ? (
-                    <a href={href} className="hover:underline">
+                    <a
+                      href={href}
+                      className="whitespace-pre-line hover:underline"
+                      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    >
                       {text}
                     </a>
                   ) : (

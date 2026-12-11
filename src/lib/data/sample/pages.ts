@@ -163,7 +163,7 @@ const reviewsBlocks: BlockRow[] = [
     visible: true,
     props: {
       heading: "",
-      summary: { name: "VMOM Pte Ltd", rating: 4.7, review_count: 6, source_label: "Google", link: "" },
+      summary: { name: "VMOM Pte Ltd", rating: 4.7, review_count: 6, source_label: "Google", link: "https://www.google.com/maps/place/VMOM+Pte+Ltd/data=!4m2!3m1!1s0x0:0xe6e4a0fbc6614408" },
       items: [
         {
           name: "A K",
@@ -250,7 +250,30 @@ const howToOrderBlocks: BlockRow[] = [
 
 export const samplePages: PageRow[] = [
   page(1, "home", "Home", true, homeBlocks),
-  page(2, "contact", "Contact Us", true),
+  page(2, "contact", "Contact Us", true, [
+    {
+      id: "contact-intro",
+      type: "rich_text",
+      visible: true,
+      props: {
+        heading: "Contact Us",
+        style: "callout",
+        html: "<p><strong>Get in touch with us</strong> today! We're <strong>happy to help</strong> with your enquiries.</p>",
+      },
+    },
+    {
+      id: "contact-main",
+      type: "contact_form",
+      visible: true,
+      props: {
+        details_heading: "Contact Us",
+        form_heading: "Send Us A Message",
+        form_intro: "Send us your question and we'll get back to you as soon as we can.",
+        address_note: "",
+        show_map: true,
+      },
+    },
+  ]),
   page(3, "about-us", "About Us", false),
   page(4, "printing-services", "Printing Services", false),
   page(5, "how-to-order", "How to Order", false, howToOrderBlocks),

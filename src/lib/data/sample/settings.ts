@@ -1,7 +1,7 @@
 /**
  * SAMPLE DATA — the single row of public.site_settings.
  * Brand values Rachelle supplied: name VMOM, colours #00417B (navy) and
- * #FCD512 (yellow) with white and black, Avenir. Contact details: none yet.
+ * #FCD512 (yellow) with white and black, Avenir. Contact details: address, hours and map from Google; no phone yet.
  * Everything else (tagline, SEO text) is placeholder copy to edit in the admin.
  */
 import type { SiteSettingsRow } from "@/lib/types";
@@ -27,9 +27,10 @@ export const sampleSiteSettings: SiteSettingsRow = {
       email: "",
       phone: "",
       whatsapp: "",
-      address: "",
-      hours: "",
-      map_url: "",
+      // From VMOM's Google Business Profile (Dec 2026). Phone left out until Rachelle confirms it may be published.
+      address: "Block 2 Defu South Street 1, #06-05 (Lift Lobby C), Singapore 533755",
+      hours: "Mon – Fri: 9am – 6pm\nSaturday: 9am – 1pm\nSunday: Closed",
+      map_url: "https://www.google.com/maps/place/VMOM+Pte+Ltd/data=!4m2!3m1!1s0x0:0xe6e4a0fbc6614408",
     },
     social: { facebook: "", instagram: "", tiktok: "", linkedin: "", youtube: "" },
     seo: {

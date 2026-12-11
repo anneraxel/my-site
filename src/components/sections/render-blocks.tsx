@@ -6,6 +6,7 @@ import { CategoryRowsSection } from "./category-rows-section";
 import { TestimonialsSection } from "./testimonials-section";
 import { ProcessStepsSection } from "./process-steps-section";
 import { CtaBannerSection } from "./cta-banner-section";
+import { ContactFormSection } from "./contact-form-section";
 
 /** Draws a page's sections in order. Section types not built yet are skipped. */
 export function RenderBlocks({ blocks }: { blocks: ParsedBlock[] }) {
@@ -27,6 +28,8 @@ export function RenderBlocks({ blocks }: { blocks: ParsedBlock[] }) {
             return <ProcessStepsSection key={block.id} props={block.props} />;
           case "cta_banner":
             return <CtaBannerSection key={block.id} props={block.props} />;
+          case "contact_form":
+            return <ContactFormSection key={block.id} props={block.props} />;
         }
       })}
     </>

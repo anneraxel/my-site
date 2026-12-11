@@ -1,6 +1,6 @@
 # PROJECT_PLAN.md — Website with custom CMS and admin dashboard
 
-Status: **Phase 1 is complete. Phase 2 in progress: step 1 (design tokens, header, mega-menu, footer) and step 2 (homepage: sidebar, intro, category circles, product rows; sample products "T-Shirt 1-10" at $9.90) done. Done since: category and collection pages, product detail with instant price quote (quantity × logo option tiers, GST), /products overview (rows per category), Customer Reviews and How to Order pages, generic /[slug] pages. Section types built: rich_text, category_grid, product_row, category_rows, testimonials, process_steps, cta_banner. Enquiry list page /enquiry built (prices recalculated on the server; Send is NOT CONNECTED until Phase 4). Still to build: /products search/filters/sorting, /search, contact page, 404, SEO sitemap/robots; sections hero_slider, features, logo_strip, faq, image_text, contact_form, enquiry_form.**
+Status: **Phase 1 is complete. Phase 2 in progress: step 1 (design tokens, header, mega-menu, footer) and step 2 (homepage: sidebar, intro, category circles, product rows; sample products "T-Shirt 1-10" at $9.90) done. Done since: category and collection pages, product detail with instant price quote (quantity × logo option tiers, GST), /products overview (rows per category), Customer Reviews and How to Order pages, generic /[slug] pages. Section types built: rich_text, category_grid, product_row, category_rows, testimonials, process_steps, cta_banner. Enquiry list page /enquiry built (prices recalculated on the server; Send is NOT CONNECTED until Phase 4). Contact page built (details, opening hours, live Google map, message form; sending NOT CONNECTED until Phase 4). Still to build: /products search/filters/sorting, /search, 404, SEO sitemap/robots; sections hero_slider, features, logo_strip, faq, image_text, enquiry_form.**
 The project (`my-site`) is already created with Next.js, TypeScript, Tailwind CSS, App Router and a `src/` folder, and it is pushed to a public GitHub repository.
 
 ## 1. Goal
@@ -15,7 +15,7 @@ Decided with Rachelle at the start of Phase 2 (stored as sample settings in `src
 - **Colours:** primary `#00417B` (navy), secondary and accent `#FCD512` (yellow), background white `#FFFFFF`, text black `#000000`.
 - **Fonts:** Avenir for headings and body (Macs/iPhones have it; other devices get the free look-alike Nunito Sans, self-hosted via next/font). Real Avenir everywhere needs a paid web licence. Font list in `src/lib/brand/fonts.ts`.
 - **Tone:** not set yet; sample copy is friendly and plain.
-- **Contact:** none yet (Rachelle will add a company number, email etc. later in the admin). Do not publish personal numbers.
+- **Contact:** address, opening hours and Google Maps link from VMOM's Google profile (Dec 2026). No phone/WhatsApp/email yet: +65 8189 2992 is the boss's WhatsApp; publish only if Rachelle confirms. Do not publish personal numbers.
 Brand values (name, logo, colours, fonts, contact details) are stored in the database settings, never hardcoded. **Currency: SGD (Singapore dollars, shown as "S$")**, decided by Rachelle in Phase 2; changeable in settings. (This replaces the earlier PHP default.)
 
 ## 3. Stack
