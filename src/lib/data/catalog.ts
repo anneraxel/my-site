@@ -160,3 +160,35 @@ export async function getCategoriesForRows(level: "main" | "sub"): Promise<{ id:
       : parents.flatMap((parent) => visible.filter((c) => c.parent_id === parent.id).sort(byPosition));
   return rows.map((c) => ({ id: c.id, name: c.name }));
 }
+
+export interface CategoryFilterOption {
+  slug: string;
+  name: string;
+  /** Published products in this category (and its subcategories). */
+  count: number;
+  children: { slug: string; name: string; count: number }[];
+}
+
+/** Main categories with their subcategories, for the /products filter. Empty ones are left out. */
+export async function getCategoryFilterOptions(): Promise<CategoryFilterOption[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.products);
+
+  const visible = sampleCategories.filter((c) => c.is_visible);
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+  return visible
+    .filter((c) => c.parent_id === null)
+    .sort(byPosition)
+    .map((parent) => ({
+      slug: parent.slug,
+      name: parent.name,
+      count: countProducts(parent.id),
+      children: visible
+        .filter((c) => c.parent_id === parent.id)
+        .sort(byPosition)
+        .map((c) => ({ slug: c.slug, name: c.name, count: countProducts(c.id) }))
+        .filter((c) => c.count > 0),
+    }))
+    .filter((c) => c.count > 0);
+}

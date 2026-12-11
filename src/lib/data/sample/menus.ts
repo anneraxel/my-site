@@ -137,10 +137,10 @@ const header: ItemInput[] = [
         link: none,
         children: [
           {
-            label: "Shop by Budget",
-            link: url("/products?sort=price_asc"),
-            image: "menu/budget-card.svg",
-            description: "Sort the range by price to find options that fit your budget.",
+            label: "Customer Reviews",
+            link: page("reviews"),
+            image: "menu/reviews-card.svg",
+            description: "See what our customers say about working with VMOM.",
           },
           {
             label: "Recent Projects",
@@ -157,7 +157,6 @@ const header: ItemInput[] = [
           { label: "Printing Services", link: page("printing-services"), icon: "printer", description: "The printing and finishing we offer" },
           { label: "How to Order", link: page("how-to-order"), icon: "help", description: "From idea to delivery in simple steps" },
           { label: "FAQs", link: page("faqs"), icon: "book", description: "Quick answers to common questions" },
-          { label: "Customer Reviews", link: page("reviews"), icon: "star", description: "What our customers say about us" },
           { label: "About Us", link: page("about-us"), icon: "heart", description: "The team behind VMOM" },
         ],
       },
@@ -250,7 +249,6 @@ const sidebar: ItemInput[] = [
           ["Paper Bags", "paper-bags"],
         ]),
       },
-      { label: "Shop by Budget", link: url("/products?sort=price_asc"), icon: "wallet" },
     ],
   },
   {

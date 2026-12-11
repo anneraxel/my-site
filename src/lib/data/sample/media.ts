@@ -37,7 +37,7 @@ export const sampleMedia: MediaRow[] = [
   media(2, "menu/packaging-card.webp", "image/webp", "Custom premium gift boxes and packaging", 640, 320, 25610),
   // Original placeholder illustrations (replace with real photos later)
   media(3, "menu/apparel-card.svg", "image/svg+xml", "Navy and white custom printed T-shirts", 640, 320, 1400),
-  media(4, "menu/budget-card.svg", "image/svg+xml", "Price tags", 640, 320, 1300),
+  media(4, "menu/reviews-card.svg", "image/svg+xml", "Five-star customer review", 640, 320, 1400),
   media(5, "menu/projects-card.svg", "image/svg+xml", "Assorted custom stickers and badges", 640, 320, 1300),
   // Original placeholder T-shirt pictures for the sample products "T-Shirt 1" to "T-Shirt 10"
   ...[

@@ -148,8 +148,7 @@ const productsBlocks: BlockRow[] = [
       html:
         "<p>Looking for <strong>custom T-shirts</strong>, <strong>stickers</strong>, <strong>corporate gifts</strong> " +
         "or <strong>packaging</strong>? Browse everything we make below, check prices with our " +
-        "<strong>Instant Price Quote</strong> and add what you like to your enquiry list.</p>" +
-        '<p>✅ Working with a set budget? Try <a href="/products?sort=price_asc">Shop by Budget</a>.</p>',
+        "<strong>Instant Price Quote</strong> and add what you like to your enquiry list.</p>",
     },
   },
   {

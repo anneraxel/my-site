@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+  <!-- SAMPLE ILLUSTRATION (original, made for VMOM placeholder content) -->
+  <rect width="640" height="320" fill="#00417B"/>
+  <circle cx="600" cy="300" r="120" fill="#FFFFFF" opacity=".08"/>
+  <circle cx="40" cy="20" r="80" fill="#FFFFFF" opacity=".08"/>
+  <g transform="translate(130 70)">
+    <path d="M0 18A18 18 0 0 1 18 0h244a18 18 0 0 1 18 18v116a18 18 0 0 1-18 18H90l-40 34v-34H18A18 18 0 0 1 0 134Z" fill="#FFFFFF"/>
+    <g fill="#FCD512" transform="translate(30 30)">
+      <path id="s" d="m22 0 6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L22 33.2 9 40l2.5-14.5L1 15.3l14.5-2.1Z"/>
+      <use href="#s" x="46"/><use href="#s" x="92"/><use href="#s" x="138"/><use href="#s" x="184"/>
+    </g>
+    <rect x="30" y="92" width="200" height="12" rx="6" fill="#00417B" opacity=".25"/>
+    <rect x="30" y="114" width="140" height="12" rx="6" fill="#00417B" opacity=".25"/>
+  </g>
+  <g transform="translate(440 150)">
+    <circle cx="40" cy="40" r="40" fill="#FCD512"/>
+    <circle cx="40" cy="32" r="13" fill="#00417B"/>
+    <path d="M17 64a26 22 0 0 1 46 0" fill="#00417B"/>
+  </g>
+</svg>
