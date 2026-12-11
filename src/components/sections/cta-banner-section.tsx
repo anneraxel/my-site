@@ -13,7 +13,7 @@ export async function CtaBannerSection({ props }: { props: z.infer<typeof ctaBan
 
   return (
     <section className="rounded-[var(--radius-card)] bg-primary px-6 py-10 text-center text-on-primary sm:px-10 sm:py-12">
-      <h2 className="font-heading text-2xl font-black sm:text-3xl">{props.heading}</h2>
+      <h2 className="font-heading text-2xl font-bold sm:text-3xl">{props.heading}</h2>
       {props.text && <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed opacity-90 sm:text-base">{props.text}</p>}
       {(props.buttons.length > 0 || whatsapp) && (
         <div className="mt-6 flex flex-wrap justify-center gap-3">

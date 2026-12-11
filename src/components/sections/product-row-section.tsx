@@ -39,7 +39,7 @@ export async function ProductRowSection({ props }: { props: z.infer<typeof produ
   return (
     <SectionCard>
       <div className="mb-5 flex items-center justify-between gap-4 sm:justify-center sm:relative">
-        <h2 className="font-heading text-xl font-black text-foreground sm:text-2xl">
+        <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
           {heading}
           {props.show_count && <span className="ml-2 font-bold text-primary">({total})</span>}
         </h2>

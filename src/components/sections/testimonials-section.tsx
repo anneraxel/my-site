@@ -24,14 +24,14 @@ export async function TestimonialsSection({ props }: { props: z.infer<typeof tes
 
   return (
     <section aria-label={props.heading || "Customer reviews"} className="space-y-4">
-      {props.heading && <h2 className="font-heading text-xl font-black text-foreground sm:text-2xl">{props.heading}</h2>}
+      {props.heading && <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">{props.heading}</h2>}
 
       {summary.review_count > 0 && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
           <div>
             {summary.name && <p className="font-bold text-foreground">{summary.name}</p>}
             <p className="mt-1 flex items-center gap-2">
-              <span className="text-3xl font-black text-foreground">{summary.rating.toFixed(1)}</span>
+              <span className="text-3xl font-bold text-foreground">{summary.rating.toFixed(1)}</span>
               <StarRating rating={summary.rating} size={20} />
             </p>
           </div>

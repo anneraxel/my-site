@@ -31,7 +31,7 @@ export async function CatalogLayout({ breadcrumbs, children }: { breadcrumbs?: C
 export function CatalogIntro({ title, intro }: { title: string; intro?: string | null }) {
   return (
     <section>
-      <h1 className="font-heading text-2xl font-black text-foreground sm:text-3xl">{title}</h1>
+      <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">{title}</h1>
       {intro && (
         <p className="mt-4 rounded-r-[var(--radius-control)] border-l-4 border-primary bg-primary-soft px-5 py-4 text-sm leading-relaxed whitespace-pre-line text-foreground sm:text-base">
           {intro}

@@ -148,7 +148,7 @@ export function PriceQuote({
       {!qtyChoice && range && (
         <p className="mt-3 text-center text-sm text-muted">
           From{" "}
-          <span className="text-lg font-black text-primary">
+          <span className="text-lg font-bold text-primary">
             {money(range.min)}
             {range.max > range.min && ` - ${money(range.max)}`}
           </span>{" "}
@@ -197,7 +197,7 @@ export function PriceQuote({
               {quote ? (
                 <>
                   <p>
-                    <span className="text-3xl font-black text-primary">
+                    <span className="text-3xl font-bold text-primary">
                       {money(quote.unitWithTax)}
                       {product.priceSuffix}
                     </span>{" "}
@@ -215,7 +215,7 @@ export function PriceQuote({
                 </>
               ) : (
                 <>
-                  <p className="text-2xl font-black text-primary">
+                  <p className="text-2xl font-bold text-primary">
                     Request a quote
                   </p>
                   <p className="text-muted">

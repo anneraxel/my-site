@@ -21,7 +21,7 @@ export function RichTextSection({
     <section>
       {props.heading && (
         <Heading
-          className={`font-heading font-black text-foreground ${isFirst ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"}`}
+          className={`font-heading font-bold text-foreground ${isFirst ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"}`}
         >
           {props.heading}
         </Heading>

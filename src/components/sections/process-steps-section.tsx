@@ -10,7 +10,7 @@ export function ProcessStepsSection({ props }: { props: z.infer<typeof processSt
   return (
     <section aria-label={props.heading || "Steps"}>
       {props.heading && (
-        <h2 className="mb-4 font-heading text-xl font-black text-foreground sm:text-2xl">{props.heading}</h2>
+        <h2 className="mb-4 font-heading text-xl font-bold text-foreground sm:text-2xl">{props.heading}</h2>
       )}
       <ol className={`grid gap-4 sm:grid-cols-2 ${columns}`}>
         {props.steps.map((step, i) => (
@@ -18,7 +18,7 @@ export function ProcessStepsSection({ props }: { props: z.infer<typeof processSt
             key={`${step.title}-${i}`}
             className="rounded-[var(--radius-card)] border border-line border-t-4 border-t-secondary bg-background p-5 shadow-sm shadow-black/5"
           >
-            <h3 className="font-heading text-lg font-black text-foreground">
+            <h3 className="font-heading text-lg font-bold text-foreground">
               <span className="text-primary">Step {i + 1}</span> - {step.title}
             </h3>
             <div

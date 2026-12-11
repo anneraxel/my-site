@@ -139,7 +139,7 @@ async function ProductContent({
                   {product.badge}
                 </span>
               )}
-              <h1 className="font-heading text-2xl font-black text-foreground sm:text-3xl">
+              <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
                 {product.name}
               </h1>
               {product.code && (
@@ -179,13 +179,13 @@ async function ProductContent({
                   {product.price_from != null ? (
                     <>
                       From{" "}
-                      <span className="text-3xl font-black text-primary">
+                      <span className="text-3xl font-bold text-primary">
                         {formatPrice(product.price_from, settings.currency)}
                       </span>{" "}
                       <span className="text-muted">{product.price_suffix}</span>
                     </>
                   ) : (
-                    <span className="text-2xl font-black text-primary">
+                    <span className="text-2xl font-bold text-primary">
                       Request a quote
                     </span>
                   )}
@@ -210,7 +210,7 @@ async function ProductContent({
             <SectionCard aria-labelledby="details-heading">
               <h2
                 id="details-heading"
-                className="font-heading text-xl font-black text-foreground"
+                className="font-heading text-xl font-bold text-foreground"
               >
                 Product details
               </h2>

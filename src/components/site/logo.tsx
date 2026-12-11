@@ -43,7 +43,7 @@ export function Logo({
       )}
       {showName && (
         <span
-          className={`font-heading text-2xl font-black tracking-tight ${
+          className={`font-heading text-2xl font-bold tracking-tight ${
             tone === "light" ? "text-on-primary" : "text-primary"
           }`}
         >

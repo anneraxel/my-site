@@ -43,7 +43,7 @@ async function CmsContent({ params }: Pick<PageProps<"/[slug]">, "params">) {
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: page.title }]} />
       <Container className="space-y-6 py-6 lg:py-8">
         {!hasOwnTitle && (
-          <h1 className="font-heading text-2xl font-black text-foreground sm:text-3xl">{page.title}</h1>
+          <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">{page.title}</h1>
         )}
         {page.blocks.length > 0 ? (
           <RenderBlocks blocks={page.blocks} />
