@@ -130,6 +130,18 @@ export interface ProductSpecRow {
   position: number;
 }
 
+/** One way to decorate a product, with a before-tax price per piece for each quantity. */
+export interface ProductPriceOptionRow {
+  id: Uuid;
+  product_id: Uuid;
+  name: string;
+  method: string;
+  image_id: Uuid | null;
+  position: number;
+  /** Validated with priceTiersSchema (src/lib/pricing.ts) before use. */
+  tiers: unknown;
+}
+
 /** One section ("block") of a page. `props` is validated per type with Zod. */
 export interface BlockRow {
   id: string;

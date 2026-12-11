@@ -280,11 +280,29 @@ create table public.product_specs (
 );
 create index product_specs_order_idx on public.product_specs (product_id, position);
 
+-- Instant price quote: each option is one way to decorate the product (e.g.
+-- "1 Colour Logo (≤ 10cm)", method "Silkscreen printing") with a price per
+-- piece, BEFORE tax, for each quantity a visitor can pick.
+-- tiers shape: [ { "qty": 20, "price": 10.76 }, { "qty": 30, "price": 10.10 }, ... ]
+-- Quantities above the largest tier are "request a quote".
+create table public.product_price_options (
+  id          uuid primary key default gen_random_uuid(),
+  product_id  uuid not null references public.products (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 80),
+  method      text not null default '' check (char_length(method) <= 80),
+  image_id    uuid references public.media (id) on delete set null,
+  position    integer not null default 0,
+  tiers       jsonb not null default '[]'
+              check (jsonb_typeof(tiers) = 'array' and jsonb_array_length(tiers) <= 50)
+);
+create index product_price_options_order_idx on public.product_price_options (product_id, position);
+
 -- Pending, unpublished edits (full form snapshot). Shape:
 -- { name, slug, code, short_description, description, price_from, price_suffix,
 --   min_order_qty, lead_time, badge, is_featured, seo_title, seo_description,
 --   og_image_id, categories:[{category_id,is_primary}], tag_ids:[uuid],
---   images:[{media_id,alt_text}], specs:[{label,value}] }
+--   images:[{media_id,alt_text}], specs:[{label,value}],
+--   price_options:[{name,method,image_id,tiers:[{qty,price}]}] }
 create table public.product_drafts (
   product_id  uuid primary key references public.products (id) on delete cascade,
   data        jsonb not null check (jsonb_typeof(data) = 'object'),
@@ -586,6 +604,12 @@ begin
     select p_product_id, s ->> 'label', s ->> 'value', (n - 1)::int
     from jsonb_array_elements(coalesce(d -> 'specs', '[]')) with ordinality as x(s, n);
 
+    delete from public.product_price_options where product_id = p_product_id;
+    insert into public.product_price_options (product_id, name, method, image_id, position, tiers)
+    select p_product_id, o ->> 'name', coalesce(o ->> 'method', ''),
+           nullif(o ->> 'image_id', '')::uuid, (n - 1)::int, coalesce(o -> 'tiers', '[]')
+    from jsonb_array_elements(coalesce(d -> 'price_options', '[]')) with ordinality as x(o, n);
+
     delete from public.product_drafts where product_id = p_product_id;
   end if;
 
@@ -780,6 +804,7 @@ alter table public.product_categories   enable row level security;
 alter table public.product_tags         enable row level security;
 alter table public.product_images       enable row level security;
 alter table public.product_specs        enable row level security;
+alter table public.product_price_options enable row level security;
 alter table public.product_drafts       enable row level security;
 alter table public.pages                enable row level security;
 alter table public.page_drafts          enable row level security;
@@ -849,7 +874,8 @@ create policy "Admins delete products" on public.products
 do $$
 declare t text;
 begin
-  foreach t in array array['product_categories','product_tags','product_images','product_specs'] loop
+  foreach t in array array['product_categories','product_tags','product_images','product_specs',
+                           'product_price_options'] loop
     execute format($f$
       create policy "Public reads published product details" on public.%I
         for select to anon, authenticated using (
@@ -925,13 +951,13 @@ revoke all on public.profiles, public.site_settings_draft, public.product_drafts
   from anon;
 revoke insert, update, delete on public.media, public.site_settings, public.categories,
               public.tags, public.products, public.product_categories, public.product_tags,
-              public.product_images, public.product_specs, public.pages, public.redirects,
-              public.menus, public.menu_items
+              public.product_images, public.product_specs, public.product_price_options,
+              public.pages, public.redirects, public.menus, public.menu_items
   from anon;
 grant select on public.media, public.site_settings, public.categories, public.tags,
                 public.products, public.product_categories, public.product_tags,
-                public.product_images, public.product_specs, public.pages,
-                public.redirects, public.menus, public.menu_items
+                public.product_images, public.product_specs, public.product_price_options,
+                public.pages, public.redirects, public.menus, public.menu_items
   to anon;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage on sequence public.enquiry_ref_seq to authenticated;

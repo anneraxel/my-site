@@ -45,7 +45,13 @@ export const sampleSiteSettings: SiteSettingsRow = {
       info_note:
         "Prices shown are a starting guide. Your final quote depends on quantity, print method, " +
         "number of colours and deadline. Send us an enquiry and we will reply with an exact price.",
+      // PLACEHOLDER: confirm with the business before going live.
+      delivery_note: "Price includes FREE delivery to 1 standard location in Singapore.",
+      lead_time_note:
+        "Lead time does not include:\n1. Time for us to prepare your artwork.\n2. Time for you to approve the artwork before we start production.",
     },
+    // PLACEHOLDER: only show GST if VMOM is GST-registered. Confirm before going live.
+    tax: { enabled: true, label: "GST", rate: 9 },
     currency: "SGD",
   },
   published_at: SAMPLE_TIME,

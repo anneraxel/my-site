@@ -5,6 +5,7 @@ import {
   sampleMedia,
   sampleProductCategories,
   sampleProductImages,
+  sampleProductPriceOptions,
   sampleProducts,
   sampleProductSpecs,
   sampleProductTags,
@@ -12,6 +13,7 @@ import {
 } from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
 import { toImageData, type ImageData } from "./media";
+import { priceTiersSchema, type PriceTier } from "@/lib/pricing";
 
 export type ProductSort = "featured" | "newest" | "price_asc" | "price_desc" | "name";
 
@@ -140,6 +142,14 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
   return { items, total };
 }
 
+export interface PriceOption {
+  id: string;
+  name: string;
+  method: string;
+  image: ImageData | null;
+  tiers: PriceTier[];
+}
+
 /** Everything the product detail page (/products/[slug]) shows. */
 export interface ProductPageData {
   id: string;
@@ -158,6 +168,8 @@ export interface ProductPageData {
   seo_description: string | null;
   images: ImageData[];
   specs: { label: string; value: string }[];
+  /** Instant price quote options (empty = no price table, visitors request a quote). */
+  priceOptions: PriceOption[];
   /** Primary category and its parent, for breadcrumbs. */
   category: { name: string; href: string } | null;
   parentCategory: { name: string; href: string } | null;
@@ -203,6 +215,20 @@ export async function getProductBySlug(slug: string): Promise<ProductPageData | 
       .filter((sp) => sp.product_id === p.id)
       .sort((a, b) => a.position - b.position)
       .map(({ label, value }) => ({ label, value })),
+    priceOptions: sampleProductPriceOptions
+      .filter((o) => o.product_id === p.id)
+      .sort((a, b) => a.position - b.position)
+      .map((o) => {
+        const media = o.image_id ? sampleMedia.find((m) => m.id === o.image_id) : undefined;
+        return {
+          id: o.id,
+          name: o.name,
+          method: o.method,
+          image: media ? toImageData(media) : null,
+          tiers: priceTiersSchema.parse(o.tiers),
+        };
+      })
+      .filter((o) => o.tiers.length > 0),
     category: cat ? { name: cat.name, href: `/category/${cat.slug}` } : null,
     parentCategory: parent ? { name: parent.name, href: `/category/${parent.slug}` } : null,
   };

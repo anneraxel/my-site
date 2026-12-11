@@ -88,8 +88,20 @@ export const siteSettingsSchema = z.object({
     .object({
       image_note: optionalText(600),
       info_note: optionalText(600),
+      /** Green box in the price quote, e.g. a delivery promise. */
+      delivery_note: optionalText(300),
+      /** Yellow box in the price quote explaining what the lead time excludes. */
+      lead_time_note: optionalText(600),
     })
-    .catch({ image_note: "", info_note: "" }),
+    .catch({ image_note: "", info_note: "", delivery_note: "", lead_time_note: "" }),
+  /** Sales tax shown in price quotes. Off unless the business is tax-registered. */
+  tax: z
+    .object({
+      enabled: z.boolean().catch(false),
+      label: z.string().trim().min(1).max(20).catch("GST"),
+      rate: z.number().min(0).max(50).catch(9), // percent
+    })
+    .catch({ enabled: false, label: "GST", rate: 9 }),
   currency: z
     .string()
     .trim()

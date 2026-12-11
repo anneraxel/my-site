@@ -16,4 +16,5 @@ export {
   sampleProductTags,
   sampleProductImages,
   sampleProductSpecs,
+  sampleProductPriceOptions,
 } from "./products";

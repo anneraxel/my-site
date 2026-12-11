@@ -2,13 +2,15 @@
  * SAMPLE DATA — rows for public.products and its child tables
  * (product_categories, product_tags, product_images, product_specs).
  * As Rachelle asked: placeholder T-shirts named "T-Shirt 1" ... "T-Shirt 10"
- * priced from $9.90 per piece, and polo shirts "Polo Shirt 1" ... "Polo Shirt 10".
- * Polo prices ($12.90) are an assumption; Polo Shirt 9 and 10 are custom-made
- * (no fixed price, shown as "Request a quote"). Replace with real products in the admin.
+ * from $9.90 per piece, and polo shirts "Polo Shirt 1" ... "Polo Shirt 10".
+ * The quantity price tables (logo options × quantities) are MADE-UP sample prices;
+ * Polo Shirt 9 and 10 are custom-made (no price table, "Request a quote").
+ * Replace with real products and prices in the admin.
  */
 import type {
   ProductCategoryRow,
   ProductImageRow,
+  ProductPriceOptionRow,
   ProductRow,
   ProductSpecRow,
   ProductTagRow,
@@ -16,6 +18,33 @@ import type {
 import { sampleId, SAMPLE_TIME } from "./ids";
 import { sampleCategoryId, sampleTagId } from "./catalog";
 import { sampleMediaId } from "./media";
+import { displayUnitPrice } from "@/lib/pricing";
+
+/** Must match the tax in sample/settings.ts so card prices equal the cheapest quote. */
+const SAMPLE_TAX = { enabled: true, label: "GST", rate: 9 };
+
+/** Quantities a visitor can pick in the quote box. */
+const QUANTITIES = [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200];
+
+/** [name, method, price at 200 pcs, price at 20 pcs] — before GST, per piece. */
+type OptionSpec = [string, string, number, number];
+
+const APPAREL_OPTIONS: OptionSpec[] = [
+  ["1 Colour Logo (≤ 10cm)", "Silkscreen printing", 9.08, 11.5],
+  ["2 Colour Logo (≤ 10cm)", "Silkscreen printing", 10.2, 13.4],
+  ["1x Full Colour Logo (≤ 10cm)", "DTF printing", 10.8, 14.2],
+  ['1x Logo Embroidery (≤ 3" size)', "Embroidery", 11.4, 14.8],
+  ['2x Logo Embroidery (≤ 3" size)', "Embroidery", 13.6, 18.9],
+];
+
+/** Smooth price curve: highest at 20 pcs, lowest at 200 pcs. */
+function tiersFor(low: number, high: number) {
+  const steps = 200 / QUANTITIES[0] - 1;
+  return QUANTITIES.map((qty) => ({
+    qty,
+    price: Math.round((low + (high - low) * ((200 / qty - 1) / steps)) * 100) / 100,
+  }));
+}
 
 interface SampleProduct {
   colour: string;
@@ -26,7 +55,7 @@ interface SampleProduct {
   tags: string[];
   badge: string | null;
   publishedDay: number; // day of December 2026, used for "newest" sorting
-  price?: number | null; // overrides the family price; null = request a quote
+  price?: null; // null = custom-made, no price table (request a quote)
 }
 
 interface ProductFamily {
@@ -38,7 +67,8 @@ interface ProductFamily {
   image: string; // "tshirt" -> products/tshirt-1.svg
   colourImage: string; // second gallery picture
   category: string;
-  price: number;
+  /** Extra per piece on top of APPAREL_OPTIONS (polos cost more than tees). */
+  priceExtra: number;
   minOrder: number;
   leadTime: string;
   printMethods: string;
@@ -55,7 +85,7 @@ const families: ProductFamily[] = [
     image: "tshirt",
     colourImage: "products/tshirt-colours.svg",
     category: "t-shirts",
-    price: 9.9,
+    priceExtra: 0,
     minOrder: 20,
     leadTime: "7–10 working days",
     printMethods: "Screen print, DTF, embroidery",
@@ -85,7 +115,7 @@ const families: ProductFamily[] = [
     image: "polo",
     colourImage: "products/polo-colours.svg",
     category: "polo-shirts",
-    price: 12.9,
+    priceExtra: 1.93,
     minOrder: 20,
     leadTime: "10–14 working days",
     printMethods: "Embroidery, screen print, heat transfer",
@@ -119,6 +149,7 @@ export const sampleProductCategories: ProductCategoryRow[] = [];
 export const sampleProductTags: ProductTagRow[] = [];
 export const sampleProductImages: ProductImageRow[] = [];
 export const sampleProductSpecs: ProductSpecRow[] = [];
+export const sampleProductPriceOptions: ProductPriceOptionRow[] = [];
 
 const apparelCategory = sampleCategoryId("apparel");
 
@@ -133,6 +164,20 @@ for (const family of families) {
     const name = `${family.name} ${n}`;
     const published = `2026-12-${String(p.publishedDay).padStart(2, "0")}T09:00:00Z`;
     const isCustom = p.price === null;
+    const options = isCustom
+      ? []
+      : APPAREL_OPTIONS.map(([optName, method, low, high], position) => ({
+          id: sampleId("b4", key * 10 + position),
+          product_id: id,
+          name: optName,
+          method,
+          image_id: null,
+          position,
+          tiers: tiersFor(low + family.priceExtra, high + family.priceExtra),
+        }));
+    sampleProductPriceOptions.push(...options);
+    // Card price = cheapest quote incl. GST (the admin will fill this in automatically).
+    const cheapest = Math.min(...options.flatMap((o) => o.tiers.map((t) => t.price)));
     const colourText = isCustom ? "Any colour you like" : `${p.colours} colours`;
 
     sampleProducts.push({
@@ -142,7 +187,7 @@ for (const family of families) {
       code: `${family.codePrefix}${String(n).padStart(3, "0")}`,
       short_description: `${p.gsm} gsm · ${p.material} · ${colourText} · ${p.sizes}`,
       description: family.describe(p),
-      price_from: p.price === undefined ? family.price : p.price,
+      price_from: options.length ? displayUnitPrice(cheapest, SAMPLE_TAX) : null,
       price_suffix: "/pc",
       min_order_qty: isCustom ? 50 : family.minOrder,
       lead_time: isCustom ? "3–4 weeks" : family.leadTime,

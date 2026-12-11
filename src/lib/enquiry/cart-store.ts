@@ -103,6 +103,20 @@ export const enquiryCart = {
     write([...items, { notes: "", ...item }]);
     return { ok: true as const };
   },
+  /** Add a product, or replace its quantity and notes if it is already in the list. */
+  set(item: Omit<CartItem, "notes"> & { notes?: string }) {
+    const items = read();
+    const next = { notes: "", ...item };
+    if (items.some((i) => i.product_id === item.product_id)) {
+      write(items.map((i) => (i.product_id === item.product_id ? next : i)));
+      return { ok: true as const };
+    }
+    if (items.length >= MAX_ITEMS) {
+      return { ok: false as const, error: `You can add up to ${MAX_ITEMS} products to one enquiry.` };
+    }
+    write([...items, next]);
+    return { ok: true as const };
+  },
   update(productId: string, changes: Partial<Pick<CartItem, "quantity" | "notes">>) {
     write(read().map((i) => (i.product_id === productId ? { ...i, ...changes } : i)));
   },
