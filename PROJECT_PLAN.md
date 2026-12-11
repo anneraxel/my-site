@@ -1,6 +1,6 @@
 # PROJECT_PLAN.md — Website with custom CMS and admin dashboard
 
-Status: **Phase 1 is complete. Phase 2 in progress: step 1 (design tokens, header, mega-menu, footer) done; next step 2 (homepage sections).**
+Status: **Phase 1 is complete. Phase 2 in progress: step 1 (design tokens, header, mega-menu, footer) and step 2 (homepage: sidebar, intro, category circles, product rows; sample products "T-Shirt 1-10" at $9.90) done. Next: product listing, category/collection pages, product detail. Section types still to build: hero_slider, features, process_steps, logo_strip, testimonials, faq, image_text, cta_banner, contact_form, enquiry_form.**
 The project (`my-site`) is already created with Next.js, TypeScript, Tailwind CSS, App Router and a `src/` folder, and it is pushed to a public GitHub repository.
 
 ## 1. Goal
