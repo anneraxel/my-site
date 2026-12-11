@@ -238,3 +238,40 @@ export async function getProductBySlug(slug: string): Promise<ProductPageData | 
 export async function getAllProductSlugs(): Promise<string[]> {
   return sampleProducts.filter((p) => p.status === "published").map((p) => p.slug);
 }
+
+/** What the enquiry list needs for each product (published products only). */
+export interface EnquiryProductData {
+  id: string;
+  name: string;
+  slug: string;
+  cover: ImageData | null;
+  lead_time: string | null;
+  priceOptions: { id: string; name: string; method: string; tiers: PriceTier[] }[];
+}
+
+export async function getProductsForEnquiry(ids: string[]): Promise<EnquiryProductData[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.products, CACHE_TAGS.media);
+
+  const wanted = new Set(ids);
+  return sampleProducts
+    .filter((p) => wanted.has(p.id) && p.status === "published")
+    .map((p) => {
+      const coverRow = sampleProductImages
+        .filter((i) => i.product_id === p.id)
+        .sort((a, b) => a.position - b.position)[0];
+      const media = coverRow ? sampleMedia.find((m) => m.id === coverRow.media_id) : undefined;
+      return {
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        cover: media ? toImageData(media, coverRow.alt_text || p.name) : null,
+        lead_time: p.lead_time,
+        priceOptions: sampleProductPriceOptions
+          .filter((o) => o.product_id === p.id)
+          .sort((a, b) => a.position - b.position)
+          .map((o) => ({ id: o.id, name: o.name, method: o.method, tiers: priceTiersSchema.parse(o.tiers) })),
+      };
+    });
+}

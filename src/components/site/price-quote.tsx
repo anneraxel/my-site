@@ -106,22 +106,15 @@ export function PriceQuote({
       });
       return;
     }
-    const notes = (
-      wantsCustom
-        ? `Custom customisation: ${customText.trim()}`
-        : `Logo option: ${option?.name}${option?.method ? ` (${option.method})` : ""}.` +
-          (quote
-            ? ` Website price: ${money(quote.unitWithTax)}/pc${taxSuffix}, total ${money(quote.totalWithTax)}.`
-            : " Quote requested.")
-    ).slice(0, 1000);
-
     const result = enquiryCart.set({
       product_id: product.id,
       slug: product.slug,
       name: product.name,
       image: product.cover?.src ?? null,
       quantity,
-      notes,
+      // Prices are worked out again on the server from these choices, never trusted from the browser.
+      option_id: wantsCustom ? null : (option?.id ?? null),
+      custom_request: wantsCustom ? customText.trim() : "",
     });
     setStatus(
       result.ok

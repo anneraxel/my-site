@@ -19,10 +19,20 @@ const cartItemSchema = z.object({
   image: z.string().max(500).nullable(),
   quantity: z.number().int().min(1).max(1_000_000),
   notes: z.string().max(1000),
+  /** Logo option picked in the Instant Price Quote (null = none / not priced). */
+  option_id: z.uuid().nullable().default(null),
+  /** Text from "I need another customisation". */
+  custom_request: z.string().max(800).default(""),
 });
 const cartSchema = z.array(cartItemSchema).max(MAX_ITEMS);
 
 export type CartItem = z.infer<typeof cartItemSchema>;
+
+/** What callers pass in: the optional fields can be left out. */
+export type CartItemInput = Pick<CartItem, "product_id" | "slug" | "name" | "image" | "quantity"> &
+  Partial<Pick<CartItem, "notes" | "option_id" | "custom_request">>;
+
+const withDefaults = (item: CartItemInput): CartItem => ({ notes: "", option_id: null, custom_request: "", ...item });
 
 const EMPTY: CartItem[] = [];
 let cachedRaw: string | null = null;
@@ -84,7 +94,7 @@ export function useEnquiryCount(): number {
 }
 
 export const enquiryCart = {
-  add(item: Omit<CartItem, "notes"> & { notes?: string }) {
+  add(item: CartItemInput) {
     const items = read();
     const existing = items.find((i) => i.product_id === item.product_id);
     if (existing) {
@@ -100,13 +110,13 @@ export const enquiryCart = {
     if (items.length >= MAX_ITEMS) {
       return { ok: false as const, error: `You can add up to ${MAX_ITEMS} products to one enquiry.` };
     }
-    write([...items, { notes: "", ...item }]);
+    write([...items, withDefaults(item)]);
     return { ok: true as const };
   },
   /** Add a product, or replace its quantity and notes if it is already in the list. */
-  set(item: Omit<CartItem, "notes"> & { notes?: string }) {
+  set(item: CartItemInput) {
     const items = read();
-    const next = { notes: "", ...item };
+    const next = withDefaults(item);
     if (items.some((i) => i.product_id === item.product_id)) {
       write(items.map((i) => (i.product_id === item.product_id ? next : i)));
       return { ok: true as const };
