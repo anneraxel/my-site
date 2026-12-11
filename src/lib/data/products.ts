@@ -14,6 +14,7 @@ import {
 import { CACHE_TAGS } from "./cache-tags";
 import { toImageData, type ImageData } from "./media";
 import { priceTiersSchema, type PriceTier } from "@/lib/pricing";
+import { matchesWordStarts, MIN_SUGGEST_LENGTH, toWords } from "@/lib/search";
 
 export type ProductSort = "featured" | "newest" | "price_asc" | "price_desc" | "name";
 
@@ -66,13 +67,9 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
 
   let rows = sampleProducts.filter((p) => p.status === "published");
 
-  const q = query?.trim().toLowerCase();
-  if (q) {
-    const words = q.split(/\s+/);
-    rows = rows.filter((p) => {
-      const haystack = `${p.name} ${p.code ?? ""} ${p.short_description} ${p.description}`.toLowerCase();
-      return words.every((w) => haystack.includes(w));
-    });
+  const queryWords = toWords(query ?? "");
+  if (queryWords.length > 0) {
+    rows = rows.filter((p) => matchesWordStarts(searchWordsFor(p.id), queryWords));
   }
 
   if (categorySlug) {
@@ -109,6 +106,12 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
         case "name":
           return a.name.localeCompare(b.name, undefined, { numeric: true });
         default:
+          // When searching, products whose name matches come first (e.g. "pol": polo shirts before polyester tees).
+          if (queryWords.length > 0) {
+            const an = Number(matchesWordStarts(toWords(a.name), queryWords));
+            const bn = Number(matchesWordStarts(toWords(b.name), queryWords));
+            if (an !== bn) return bn - an;
+          }
           return byFeatured(a, b);
       }
     });
@@ -274,4 +277,85 @@ export async function getProductsForEnquiry(ids: string[]): Promise<EnquiryProdu
           .map((o) => ({ id: o.id, name: o.name, method: o.method, tiers: priceTiersSchema.parse(o.tiers) })),
       };
     });
+}
+
+/** Words a product can be found by: name, code, short description, specs and category names. */
+function searchWordsFor(productId: string): string[] {
+  const p = sampleProducts.find((row) => row.id === productId);
+  if (!p) return [];
+  const categoryNames = sampleProductCategories
+    .filter((pc) => pc.product_id === productId)
+    .map((pc) => sampleCategories.find((c) => c.id === pc.category_id && c.is_visible)?.name ?? "");
+  const specs = sampleProductSpecs.filter((sp) => sp.product_id === productId).map((sp) => sp.value);
+  return toWords([p.name, p.code ?? "", p.short_description, ...specs, ...categoryNames].join(" "));
+}
+
+export interface SearchSuggestions {
+  /** Words and phrases that start with what was typed, e.g. "polo shirts", "polyester". */
+  terms: string[];
+  categories: { name: string; href: string }[];
+  products: { name: string; href: string; image: ImageData | null; price_from: number | null }[];
+}
+
+/** Suggestions for the search box (only from 3 letters, published and visible items only). */
+export async function getSearchSuggestions(query: string): Promise<SearchSuggestions> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.products, CACHE_TAGS.catalog, CACHE_TAGS.media);
+
+  const typed = toWords(query).join(" ");
+  const empty = { terms: [], categories: [], products: [] };
+  if (typed.length < MIN_SUGGEST_LENGTH) return empty;
+  const queryWords = typed.split(" ");
+
+  const published = sampleProducts.filter((p) => p.status === "published");
+  const categories = sampleCategories.filter((c) => c.is_visible);
+
+  // Words and short phrases people could search for.
+  const vocabulary = new Set<string>();
+  const addPhrases = (text: string) => {
+    const words = toWords(text).filter((w) => !/^\d+$/.test(w)); // "Polo Shirt 1" -> "polo shirt"
+    for (let i = 0; i < words.length; i++) {
+      vocabulary.add(words[i]);
+      if (i + 1 < words.length) vocabulary.add(`${words[i]} ${words[i + 1]}`);
+    }
+  };
+  categories.forEach((c) => addPhrases(c.name));
+  published.forEach((p) => {
+    addPhrases(p.name);
+    sampleProductSpecs.filter((sp) => sp.product_id === p.id && sp.label === "Material").forEach((sp) => addPhrases(sp.value));
+  });
+  const terms = [...vocabulary]
+    .filter((term) => term.startsWith(typed) && term.length >= MIN_SUGGEST_LENGTH)
+    .sort((a, b) => a.split(" ").length - b.split(" ").length || a.length - b.length || a.localeCompare(b))
+    .slice(0, 6);
+
+  const matchedCategories = categories
+    .filter((c) => matchesWordStarts(toWords(c.name), queryWords))
+    .slice(0, 4)
+    .map((c) => ({ name: c.name, href: `/category/${c.slug}` }));
+
+  const products = published
+    .filter((p) => matchesWordStarts(searchWordsFor(p.id), queryWords))
+    .sort((a, b) => {
+      // Products whose name matches come first.
+      const an = Number(matchesWordStarts(toWords(a.name), queryWords));
+      const bn = Number(matchesWordStarts(toWords(b.name), queryWords));
+      return bn - an || Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order;
+    })
+    .slice(0, 5)
+    .map((p) => {
+      const coverRow = sampleProductImages
+        .filter((i) => i.product_id === p.id)
+        .sort((a, b) => a.position - b.position)[0];
+      const media = coverRow ? sampleMedia.find((m) => m.id === coverRow.media_id) : undefined;
+      return {
+        name: p.name,
+        href: `/products/${p.slug}`,
+        image: media ? toImageData(media, "") : null,
+        price_from: p.price_from,
+      };
+    });
+
+  return { terms, categories: matchedCategories, products };
 }

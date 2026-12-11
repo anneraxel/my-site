@@ -10,19 +10,21 @@ export function ProductList({
   currency,
   layout = "grid",
   rankOffset = 0,
+  emptyTitle = "No products here yet",
+  emptyText = "We're adding products all the time. Tell us what you need and we'll find it for you.",
 }: {
   products: ProductCardData[];
   currency: string;
   layout?: "grid" | "ranked";
   rankOffset?: number;
+  emptyTitle?: string;
+  emptyText?: string;
 }) {
   if (products.length === 0) {
     return (
       <SectionCard className="py-12 text-center">
-        <p className="font-heading text-lg font-bold">No products here yet</p>
-        <p className="mt-2 text-sm text-muted">
-          We&apos;re adding products all the time. Tell us what you need and we&apos;ll find it for you.
-        </p>
+        <p className="font-heading text-lg font-bold">{emptyTitle}</p>
+        <p className="mt-2 text-sm text-muted">{emptyText}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <ButtonLink href="/products">Browse all products</ButtonLink>
           <ButtonLink href="/contact" variant="outline">
