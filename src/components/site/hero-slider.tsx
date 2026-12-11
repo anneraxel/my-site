@@ -159,7 +159,7 @@ function Picture({ image, priority, className }: { image: ImageData; priority: b
       width={image.width ?? 1920}
       height={image.height ?? 560}
       priority={priority}
-      sizes="(min-width: 1280px) 960px, (min-width: 1024px) 75vw, 100vw"
+      sizes="(min-width: 1280px) 1216px, 100vw"
       unoptimized={image.isSvg}
       className={`h-auto w-full ${className}`}
     />

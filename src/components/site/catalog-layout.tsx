@@ -9,19 +9,31 @@ import { SidebarNav } from "./sidebar-nav";
  * on the left (large screens) and the page content on the right.
  * Used by the homepage, category pages and collection pages.
  */
-export async function CatalogLayout({ breadcrumbs, children }: { breadcrumbs?: Crumb[]; children: ReactNode }) {
+export async function CatalogLayout({
+  breadcrumbs,
+  top,
+  children,
+}: {
+  breadcrumbs?: Crumb[];
+  /** Full-width content above the sidebar and page content (e.g. the homepage banner). */
+  top?: ReactNode;
+  children: ReactNode;
+}) {
   const sidebar = await getMenu("sidebar");
 
   return (
     <div className="bg-surface">
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-      <Container className="flex items-start gap-6 py-6 lg:py-8">
-        {sidebar.length > 0 && (
-          <aside className="hidden w-60 shrink-0 lg:block">
-            <SidebarNav items={sidebar} />
-          </aside>
-        )}
-        <div className="min-w-0 flex-1 space-y-6">{children}</div>
+      <Container className="py-6 lg:py-8">
+        {top && <div className="mb-6">{top}</div>}
+        <div className="flex items-start gap-6">
+          {sidebar.length > 0 && (
+            <aside className="hidden w-60 shrink-0 lg:block">
+              <SidebarNav items={sidebar} />
+            </aside>
+          )}
+          <div className="min-w-0 flex-1 space-y-6">{children}</div>
+        </div>
       </Container>
     </div>
   );
