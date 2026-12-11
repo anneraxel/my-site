@@ -51,3 +51,12 @@ export async function getPublishedPage(slug: string): Promise<PublishedPage | nu
     blocks: parseBlocks(page),
   };
 }
+
+/** Pages that have their own route and must not be served by /[slug]. */
+export const PAGES_WITH_OWN_ROUTE = ["home", "products"] as const;
+
+/** Slugs of published pages shown at /[slug] (pre-built at deploy time). */
+export async function getPublishedPageSlugs(): Promise<string[]> {
+  const reserved: readonly string[] = PAGES_WITH_OWN_ROUTE;
+  return samplePages.filter((p) => p.status === "published" && !reserved.includes(p.slug)).map((p) => p.slug);
+}

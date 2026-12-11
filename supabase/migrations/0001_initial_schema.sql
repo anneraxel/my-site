@@ -316,7 +316,8 @@ create table public.product_drafts (
 -- content shape: { blocks: [ { id, type, visible, props } ] }
 -- Block types (validated in the app): hero_slider, category_grid,
 -- product_row, features, process_steps, logo_strip, testimonials,
--- faq, rich_text, image_text, cta_banner, contact_form, enquiry_form.
+-- faq, rich_text, image_text, cta_banner, contact_form, enquiry_form,
+-- category_rows.
 -- Adding / hiding / removing / reordering homepage sections = editing
 -- this array in the draft, then publishing.
 
@@ -1000,11 +1001,12 @@ create policy "Editors delete files" on storage.objects
 -- ---------------------------------------------------------------------
 
 insert into public.site_settings (id, data, published_at)
-values (1, '{"site_name": "My Brand", "currency": "PHP"}', now());
+values (1, '{"site_name": "My Brand", "currency": "SGD"}', now());
 
 insert into public.pages (slug, title, is_system, status, content, published_at, created_by, updated_by)
 values ('home',    'Home',    true, 'published', '{"blocks": []}', now(), null, null),
-       ('contact', 'Contact', true, 'published', '{"blocks": []}', now(), null, null);
+       ('contact', 'Contact', true, 'published', '{"blocks": []}', now(), null, null),
+       ('products', 'All Products', true, 'published', '{"blocks": []}', now(), null, null);
 
 insert into public.menus (key, name)
 values ('header', 'Main navigation'),

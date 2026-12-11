@@ -141,3 +141,22 @@ export async function getAllCategorySlugs(): Promise<string[]> {
 export async function getAllCollectionSlugs(): Promise<string[]> {
   return sampleTags.filter((t) => t.is_visible).map((t) => t.slug);
 }
+
+/**
+ * Visible categories in menu order, for the "one row per category" section.
+ * level "main": top-level categories; "sub": subcategories, grouped by their parent's order.
+ */
+export async function getCategoriesForRows(level: "main" | "sub"): Promise<{ id: string; name: string }[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.catalog);
+
+  const visible = sampleCategories.filter((c) => c.is_visible);
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+  const parents = visible.filter((c) => c.parent_id === null).sort(byPosition);
+  const rows =
+    level === "main"
+      ? parents
+      : parents.flatMap((parent) => visible.filter((c) => c.parent_id === parent.id).sort(byPosition));
+  return rows.map((c) => ({ id: c.id, name: c.name }));
+}

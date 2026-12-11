@@ -1,6 +1,6 @@
 # PROJECT_PLAN.md — Website with custom CMS and admin dashboard
 
-Status: **Phase 1 is complete. Phase 2 in progress: step 1 (design tokens, header, mega-menu, footer) and step 2 (homepage: sidebar, intro, category circles, product rows; sample products "T-Shirt 1-10" at $9.90) done. Next: product listing, category/collection pages, product detail. Section types still to build: hero_slider, features, process_steps, logo_strip, testimonials, faq, image_text, cta_banner, contact_form, enquiry_form.**
+Status: **Phase 1 is complete. Phase 2 in progress: step 1 (design tokens, header, mega-menu, footer) and step 2 (homepage: sidebar, intro, category circles, product rows; sample products "T-Shirt 1-10" at $9.90) done. Done since: category and collection pages, product detail with instant price quote (quantity × logo option tiers, GST), /products overview (rows per category), Customer Reviews and How to Order pages, generic /[slug] pages. Section types built: rich_text, category_grid, product_row, category_rows, testimonials, process_steps, cta_banner. Still to build: /products search/filters/sorting, /search, /enquiry, contact page, 404, SEO sitemap/robots; sections hero_slider, features, logo_strip, faq, image_text, contact_form, enquiry_form.**
 The project (`my-site`) is already created with Next.js, TypeScript, Tailwind CSS, App Router and a `src/` folder, and it is pushed to a public GitHub repository.
 
 ## 1. Goal
@@ -54,7 +54,7 @@ Every page sets its own title, description, Open Graph image and canonical URL f
 ## 7. Homepage and page sections (block types)
 
 Each block is `{ id, type, visible, props }`. Validate props with Zod per type.
-`hero_slider` (slides: image, headline, description, CTA buttons, trust badges) · `category_grid` · `product_row` (by collection, category or manual list) · `features` ("why choose us") · `process_steps` · `logo_strip` · `testimonials` · `faq` · `rich_text` · `image_text` · `cta_banner` · `contact_form` · `enquiry_form`.
+`hero_slider` (slides: image, headline, description, CTA buttons, trust badges) · `category_grid` · `product_row` (by collection, category or manual list) · `category_rows` (one product row per category, for the All Products page) · `features` ("why choose us") · `process_steps` · `logo_strip` · `testimonials` · `faq` · `rich_text` · `image_text` · `cta_banner` · `contact_form` · `enquiry_form`.
 
 ## 8. Folder structure
 

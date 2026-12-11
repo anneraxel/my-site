@@ -158,7 +158,8 @@ export interface BlockRow {
     | "image_text"
     | "cta_banner"
     | "contact_form"
-    | "enquiry_form";
+    | "enquiry_form"
+    | "category_rows";
   visible: boolean;
   props: Record<string, unknown>;
 }

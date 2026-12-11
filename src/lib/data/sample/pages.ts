@@ -90,14 +90,174 @@ const homeBlocks: BlockRow[] = [
   },
 ];
 
+const productsBlocks: BlockRow[] = [
+  {
+    id: "products-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "All Custom Products",
+      style: "callout",
+      html:
+        "<p>Looking for <strong>custom T-shirts</strong>, <strong>stickers</strong>, <strong>corporate gifts</strong> " +
+        "or <strong>packaging</strong>? Browse everything we make below, check prices with our " +
+        "<strong>Instant Price Quote</strong> and add what you like to your enquiry list.</p>" +
+        '<p>✅ Working with a set budget? Try <a href="/products?sort=price_asc">Shop by Budget</a>.</p>',
+    },
+  },
+  {
+    id: "products-best-sellers",
+    type: "product_row",
+    visible: true,
+    props: { heading: "Best Sellers", source: "tag", tag_id: sampleTagId("best-sellers"), limit: 5, show_count: true, see_more_label: "See more" },
+  },
+  {
+    id: "products-new-arrivals",
+    type: "product_row",
+    visible: true,
+    props: { heading: "New Arrivals", source: "tag", tag_id: sampleTagId("new-arrivals"), sort: "newest", limit: 5, show_count: true, see_more_label: "See more" },
+  },
+  {
+    id: "products-by-category",
+    type: "category_rows",
+    visible: true,
+    props: { level: "sub", limit: 5, show_count: true, see_more_label: "See more" },
+  },
+];
+
+const orderCta: BlockRow = {
+  id: "order-cta",
+  type: "cta_banner",
+  visible: true,
+  props: {
+    heading: "Ready to order?",
+    text: "Send us your design and quantity for a free, no-obligation quote.",
+    buttons: [
+      { label: "Browse products", href: "/products", style: "solid" },
+      { label: "Contact us", href: "/contact", style: "outline" },
+    ],
+    show_whatsapp: true,
+  },
+};
+
+/**
+ * REAL customer reviews from VMOM's Google Business Profile, copied word for word
+ * from Rachelle's screenshots (Dec 2026). Years are approximate: Google only showed
+ * "a year ago", "6 years ago" etc. Only 5 of the 6 reviews were visible; the
+ * reviews without written text are rating-only on Google.
+ */
+const reviewsBlocks: BlockRow[] = [
+  {
+    id: "reviews-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "Customer Reviews",
+      style: "callout",
+      html: "<p>See what our customers say about <strong>working with VMOM</strong>. These reviews come from our <strong>Google</strong> business profile.</p>",
+    },
+  },
+  {
+    id: "reviews-google",
+    type: "testimonials",
+    visible: true,
+    props: {
+      heading: "",
+      summary: { name: "VMOM Pte Ltd", rating: 4.7, review_count: 6, source_label: "Google", link: "" },
+      items: [
+        {
+          name: "A K",
+          rating: 5,
+          date_label: "Google review · 2025",
+          text:
+            "Started using them last year, they quality of printing is very good, and I really like the paper material " +
+            "options, very thick and good. I've had menus printed and name cards. No issues, team is very helpful!",
+          reply:
+            "Thank you so much for your kind words! We're thrilled to hear that you're happy with our print quality and " +
+            "paper options. It's always a pleasure working with you, and we truly appreciate your support. If you ever " +
+            "need anything else, our team is always here to help! >KS<",
+        },
+        {
+          name: "G. Cesaratto",
+          rating: 5,
+          date_label: "Google review · 2020",
+          text:
+            "They provide a great service, especially for those in the F&B industry. Ask for Keng Swee, the owner. " +
+            "He is knowledgeable and competent.",
+        },
+        { name: "JR Hickman", rating: 5, date_label: "Google review · 2019" },
+        { name: "Francis Sim", rating: 5, date_label: "Google review · 2017" },
+        { name: "MC LAU", rating: 3, date_label: "Google review · 2017" },
+      ],
+    },
+  },
+  orderCta,
+];
+
+/** PLACEHOLDER COPY: lead times and steps should be checked by VMOM. */
+const howToOrderBlocks: BlockRow[] = [
+  {
+    id: "how-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "How to Order",
+      style: "callout",
+      html: "<p>Ordering <strong>custom merch</strong> with VMOM is simple. <strong>Just 4 easy steps!</strong></p>",
+    },
+  },
+  {
+    id: "how-steps",
+    type: "process_steps",
+    visible: true,
+    props: {
+      heading: "",
+      steps: [
+        {
+          title: "Enquiry",
+          html:
+            "<p>Choose your products and check prices with the <strong>Instant Price Quote</strong>. " +
+            "Add them to your <a href=\"/enquiry\">enquiry list</a> and send it to us, or " +
+            "<a href=\"/contact\">contact us</a> directly.</p>" +
+            "<p>Have your logo ready? Send it in <strong>high resolution</strong> (AI, PDF, SVG or a 300 dpi image) " +
+            "to speed things up.</p>" +
+            "<p>Need ideas? See our <a href=\"/recent-projects\">Recent Projects</a>.</p>",
+        },
+        {
+          title: "Confirm details",
+          html:
+            "<p>We confirm the <strong>final price</strong>, <strong>print method</strong>, <strong>lead time</strong> " +
+            "and <strong>design</strong> with you.</p>" +
+            "<p>We then prepare a <strong>digital mock-up for your approval</strong> before anything is produced.</p>",
+        },
+        {
+          title: "Production",
+          html:
+            "<p>Once you approve the mock-up, we start production.</p>" +
+            "<p>Ready-stock items usually take about <strong>7–14 working days</strong> after artwork approval. " +
+            "Custom-made items take about <strong>3–4 weeks</strong>.</p>" +
+            "<p>Read what <a href=\"/reviews\">our customers say</a> about us.</p>",
+        },
+        {
+          title: "Delivery",
+          html: "<p>When your order is ready, we <strong>deliver it to you</strong> or arrange a time for you to collect it. Easy!</p>",
+        },
+      ],
+    },
+  },
+  orderCta,
+];
+
 export const samplePages: PageRow[] = [
   page(1, "home", "Home", true, homeBlocks),
   page(2, "contact", "Contact Us", true),
   page(3, "about-us", "About Us", false),
   page(4, "printing-services", "Printing Services", false),
-  page(5, "how-to-order", "How to Order", false),
+  page(5, "how-to-order", "How to Order", false, howToOrderBlocks),
   page(6, "faqs", "FAQs", false),
   page(7, "recent-projects", "Recent Projects", false),
+  page(8, "products", "All Products", true, productsBlocks),
+  page(9, "reviews", "Customer Reviews", false, reviewsBlocks),
 ];
 
 export const samplePageId = (slug: string) => {

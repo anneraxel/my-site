@@ -4,10 +4,11 @@ import { z } from "zod";
  * Props for each page section ("block") type, validated with Zod.
  * The same schemas will validate the section editor in the admin (Phase 3).
  *
- * Built so far: rich_text, category_grid, product_row.
+ * Built so far: rich_text, category_grid, product_row, category_rows,
+ * testimonials, process_steps, cta_banner.
  * Not built yet (sections of these types are skipped on the site and
- * listed as unfinished): hero_slider, features, process_steps, logo_strip,
- * testimonials, faq, image_text, cta_banner, contact_form, enquiry_form.
+ * listed as unfinished): hero_slider, features, logo_strip, faq,
+ * image_text, contact_form, enquiry_form.
  */
 
 const text = (max: number) => z.string().trim().max(max);
@@ -40,10 +41,78 @@ export const productRowProps = z
   .refine((p) => p.source !== "tag" || p.tag_id, "Choose a collection")
   .refine((p) => p.source !== "category" || p.category_id, "Choose a category");
 
+/** A link editors may type: a page on this site (/...), a full https link or an email link. */
+const linkHref = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (v) => (v.startsWith("/") && !v.startsWith("//")) || /^https:\/\/\S+$/.test(v) || /^mailto:\S+@\S+$/.test(v),
+    "Use a page path like /contact, a full https:// link or a mailto: link",
+  );
+
+/** One row of products for every category that has products ("All products" page). */
+export const categoryRowsProps = z.object({
+  level: z.enum(["main", "sub"]).default("sub"), // main categories, or their subcategories
+  limit: z.number().int().min(1).max(24).default(5),
+  show_count: z.boolean().default(true),
+  see_more_label: text(40).default("See more"),
+});
+
+export const testimonialsProps = z.object({
+  heading: text(160).default(""),
+  /** Overall score box, e.g. Google rating. Hidden when review_count is 0. */
+  summary: z
+    .object({
+      name: text(120).default(""),
+      rating: z.number().min(0).max(5).default(0),
+      review_count: z.number().int().min(0).max(1_000_000).default(0),
+      source_label: text(40).default(""), // e.g. "Google"
+      link: z.union([linkHref, z.literal("")]).default(""),
+    })
+    .default({ name: "", rating: 0, review_count: 0, source_label: "", link: "" }),
+  items: z
+    .array(
+      z.object({
+        name: text(80).min(1),
+        rating: z.number().int().min(1).max(5),
+        date_label: text(40).default(""),
+        text: text(3000).default(""),
+        reply: text(3000).default(""), // the business's reply, if any
+        avatar_id: z.uuid().nullable().default(null),
+      }),
+    )
+    .max(60)
+    .default([]),
+});
+
+export const processStepsProps = z.object({
+  heading: text(160).default(""),
+  steps: z
+    .array(z.object({ title: text(80).min(1), html: text(5000).default("") }))
+    .min(1)
+    .max(8),
+});
+
+export const ctaBannerProps = z.object({
+  heading: text(120).min(1),
+  text: text(400).default(""),
+  buttons: z
+    .array(z.object({ label: text(40).min(1), href: linkHref, style: z.enum(["solid", "outline"]).default("solid") }))
+    .max(3)
+    .default([]),
+  /** Adds a WhatsApp button when a WhatsApp number is set in settings. */
+  show_whatsapp: z.boolean().default(true),
+});
+
 export const blockPropsSchemas = {
   rich_text: richTextProps,
   category_grid: categoryGridProps,
   product_row: productRowProps,
+  category_rows: categoryRowsProps,
+  testimonials: testimonialsProps,
+  process_steps: processStepsProps,
+  cta_banner: ctaBannerProps,
 } as const;
 
 export type BuiltBlockType = keyof typeof blockPropsSchemas;
@@ -51,4 +120,8 @@ export type BuiltBlockType = keyof typeof blockPropsSchemas;
 export type ParsedBlock =
   | { id: string; type: "rich_text"; props: z.infer<typeof richTextProps> }
   | { id: string; type: "category_grid"; props: z.infer<typeof categoryGridProps> }
-  | { id: string; type: "product_row"; props: z.infer<typeof productRowProps> };
+  | { id: string; type: "product_row"; props: z.infer<typeof productRowProps> }
+  | { id: string; type: "category_rows"; props: z.infer<typeof categoryRowsProps> }
+  | { id: string; type: "testimonials"; props: z.infer<typeof testimonialsProps> }
+  | { id: string; type: "process_steps"; props: z.infer<typeof processStepsProps> }
+  | { id: string; type: "cta_banner"; props: z.infer<typeof ctaBannerProps> };
