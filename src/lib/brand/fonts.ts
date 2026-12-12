@@ -9,8 +9,12 @@
  * fall back to Nunito Sans, a free look-alike stored with the site
  * (loaded in src/app/layout.tsx as --font-nunito-sans). To show real Avenir
  * everywhere, buy a web licence and add the font files.
+ *
+ * Poppins is a free Google font stored with the site (no request to Google
+ * when a visitor opens a page), loaded in src/app/layout.tsx as --font-poppins.
  */
 export const FONT_STACKS = {
+  Poppins: 'var(--font-poppins), Poppins, Arial, sans-serif',
   Avenir: '"Avenir Next", Avenir, var(--font-nunito-sans), "Nunito Sans", Arial, sans-serif',
   Arial: 'Arial, "Helvetica Neue", Helvetica, sans-serif',
   Helvetica: '"Helvetica Neue", Helvetica, Arial, sans-serif',

@@ -1,7 +1,7 @@
 /**
  * SAMPLE DATA — the single row of public.site_settings.
  * Brand values Rachelle supplied: name VMOM, colours #00417B (navy) and
- * #FCD512 (yellow) with white and black, Avenir. Contact details: address, hours, map and phone from Google.
+ * #FCD512 (yellow) with white and black, Poppins. Contact details: address, hours, map and phone from Google.
  * Everything else (tagline, SEO text) is placeholder copy to edit in the admin.
  */
 import type { SiteSettingsRow } from "@/lib/types";
@@ -22,7 +22,7 @@ export const sampleSiteSettings: SiteSettingsRow = {
       background: "#FFFFFF",
       text: "#000000",
     },
-    fonts: { heading: "Avenir", body: "Avenir" },
+    fonts: { heading: "Poppins", body: "Poppins" }, // Rachelle switched from Avenir to Poppins (Dec 2026)
     contact: {
       email: "admin@vmom.sg", // Rachelle, Dec 2026
       phone: "+65 8189 2992",

@@ -3,11 +3,14 @@ import { getBranding, getSiteSettings } from "@/lib/data/settings";
 import { getMediaById } from "@/lib/data/media";
 import { siteUrl } from "@/lib/site-url";
 import { themeStyle } from "@/lib/brand/theme";
-import { Nunito_Sans } from "next/font/google";
+import { Nunito_Sans, Poppins } from "next/font/google";
 import "./globals.css";
 
 /** Free Avenir look-alike for devices without Avenir (files are stored with the site, not loaded from Google). */
-const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito-sans", display: "swap" });
+const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito-sans", display: "swap", preload: false });
+
+/** Poppins, the site font Rachelle chose (Dec 2026). Regular and bold are the weights the site uses. */
+const poppins = Poppins({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-poppins", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings, logo } = await getBranding();
@@ -34,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const settings = await getSiteSettings();
   return (
-    <html lang="en" className={`h-full ${nunitoSans.variable}`} style={themeStyle(settings)}>
+    <html lang="en" className={`h-full ${poppins.variable} ${nunitoSans.variable}`} style={themeStyle(settings)}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

@@ -13,7 +13,7 @@ Decided with Rachelle at the start of Phase 2 (stored as sample settings in `src
 - **Business:** VMOM, an enquiry/quote site like the reference, selling custom merch: stickers & labels, apparel (T-shirts etc.), corporate gifts and packaging. A few sample products for now; Rachelle adds more later.
 - **Logo:** `public/VMOM LOGO.svg` (original). The site uses a trimmed copy at `public/media/brand/vmom-logo.svg` (media library path `brand/vmom-logo.svg`).
 - **Colours:** primary `#00417B` (navy), secondary and accent `#FCD512` (yellow), background white `#FFFFFF`, text black `#000000`.
-- **Fonts:** Avenir for headings and body (Macs/iPhones have it; other devices get the free look-alike Nunito Sans, self-hosted via next/font). Real Avenir everywhere needs a paid web licence. Font list in `src/lib/brand/fonts.ts`.
+- **Fonts:** Poppins for headings and body (Rachelle switched from Avenir, Dec 2026). Free Google font, self-hosted via next/font (regular 400 and bold 700). Avenir stays on the font list as an option. Font list in `src/lib/brand/fonts.ts`.
 - **Tone:** not set yet; sample copy is friendly and plain.
 - **Contact:** address, opening hours and Google Maps link from VMOM's Google profile (Dec 2026). No phone/WhatsApp/email yet: +65 8189 2992 is the boss's WhatsApp; publish only if Rachelle confirms. Do not publish personal numbers.
 Brand values (name, logo, colours, fonts, contact details) are stored in the database settings, never hardcoded. **Currency: SGD (Singapore dollars, shown as "S$")**, decided by Rachelle in Phase 2; changeable in settings. (This replaces the earlier PHP default.)
