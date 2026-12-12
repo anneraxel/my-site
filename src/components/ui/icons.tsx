@@ -97,6 +97,14 @@ export const ChatIcon = (p: IconProps) => (
   </Svg>
 );
 
+/** Speech bubble with a phone, the shape people recognise as WhatsApp. */
+export const WhatsAppIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.6 20.4l1.3-3.9A8.6 8.6 0 1 1 8.1 19.6Z" />
+    <path d="M9.2 8.3c.2-.4.6-.4.9-.2l.9 1.4c.2.3.1.6-.1.8l-.5.5c.5 1.1 1.4 2 2.5 2.5l.5-.5c.2-.2.5-.3.8-.1l1.4.9c.3.2.3.6-.1.9-.6.6-1.5.9-2.3.6-2-.7-3.6-2.3-4.3-4.3-.3-.8 0-1.7.3-2.5Z" />
+  </Svg>
+);
+
 /** Clipboard with lines: the "enquiry list" (quote request) icon. */
 export const EnquiryIcon = (p: IconProps) => (
   <Svg {...p}>

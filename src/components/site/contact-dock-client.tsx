@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import type { NavItem } from "@/lib/data/menus";
 import { ProductsDrawer } from "./products-drawer";
-import { ChatIcon, ChevronRightIcon, ClockIcon, CloseIcon, MailIcon, NavIcon, PhoneIcon, PinIcon } from "@/components/ui/icons";
+import { WhatsAppIcon, ChevronRightIcon, ClockIcon, CloseIcon, MailIcon, NavIcon, PhoneIcon, PinIcon } from "@/components/ui/icons";
 
 interface Props {
   phone: string;
@@ -34,10 +34,23 @@ function ContactRow({
   label: string;
   value: string;
 }) {
+  // Gradient tiles with a soft coloured glow and a light top edge, so the icons look raised.
   const tones = {
-    primary: { row: "border-primary/15 bg-primary-soft hover:border-primary/40", tile: "bg-primary text-on-primary", label: "text-primary" },
-    whatsapp: { row: "border-emerald-200 bg-emerald-50 hover:border-emerald-400", tile: "bg-emerald-600 text-white", label: "text-emerald-800" },
-    neutral: { row: "border-line bg-surface hover:border-primary/40", tile: "bg-foreground/70 text-white", label: "text-muted" },
+    primary: {
+      row: "border-primary/15 bg-primary-soft hover:border-primary/40",
+      tile: "bg-[linear-gradient(145deg,color-mix(in_srgb,var(--color-primary)_40%,#3d8bff),var(--color-primary))] shadow-[0_6px_14px_-4px_color-mix(in_srgb,var(--color-primary)_55%,transparent)]",
+      label: "text-primary",
+    },
+    whatsapp: {
+      row: "border-emerald-200 bg-emerald-50 hover:border-emerald-400",
+      tile: "bg-gradient-to-br from-emerald-400 to-green-600 shadow-[0_6px_14px_-4px_rgb(22_163_74/0.55)]",
+      label: "text-emerald-800",
+    },
+    neutral: {
+      row: "border-line bg-surface hover:border-primary/40",
+      tile: "bg-gradient-to-br from-slate-400 to-slate-600 shadow-[0_6px_14px_-4px_rgb(71_85_105/0.5)]",
+      label: "text-muted",
+    },
   }[tone];
   return (
     <a
@@ -45,7 +58,10 @@ function ContactRow({
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={`flex items-center gap-3 rounded-[var(--radius-card)] border px-4 py-3 transition-colors ${tones.row}`}
     >
-      <span className={`flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] ${tones.tile}`} aria-hidden="true">
+      <span
+        className={`relative flex size-12 shrink-0 items-center justify-center rounded-[calc(var(--radius-control)*1.4)] text-white ring-1 ring-white/25 ring-inset ${tones.tile} [&_svg]:drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]`}
+        aria-hidden="true"
+      >
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -121,11 +137,11 @@ export function ContactDockClient(props: Props) {
               </button>
             </div>
 
-            {props.phoneHref && <ContactRow href={props.phoneHref} tone="primary" icon={<PhoneIcon className="size-5" />} label="Call us" value={props.phone} />}
+            {props.phoneHref && <ContactRow href={props.phoneHref} tone="primary" icon={<PhoneIcon className="size-6" />} label="Call us" value={props.phone} />}
             {props.whatsappHref && (
-              <ContactRow href={props.whatsappHref} external tone="whatsapp" icon={<ChatIcon className="size-5" />} label="Message" value="WhatsApp us" />
+              <ContactRow href={props.whatsappHref} external tone="whatsapp" icon={<WhatsAppIcon className="size-6" />} label="Message" value="WhatsApp us" />
             )}
-            {props.email && <ContactRow href={`mailto:${props.email}`} tone="neutral" icon={<MailIcon className="size-5" />} label="Email" value={props.email} />}
+            {props.email && <ContactRow href={`mailto:${props.email}`} tone="neutral" icon={<MailIcon className="size-6" />} label="Email" value={props.email} />}
 
             {(props.hours.length > 0 || props.address) && (
               <div className="space-y-4 rounded-[var(--radius-card)] border border-line p-4">
