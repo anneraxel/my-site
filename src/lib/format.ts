@@ -19,3 +19,15 @@ export function formatPrice(amount: number, currency: string): string {
     return `${currency} ${amount.toFixed(2)}`;
   }
 }
+
+/** "11 Dec 2026, 4:15 pm" in Singapore time (same on server and browser). */
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-SG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Singapore",
+  }).format(new Date(iso));
+}

@@ -1,7 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 
 /**
  * Who is signed in to the admin, and what they may do.
@@ -14,14 +13,9 @@ import { z } from "zod";
  * Callers do not change.
  */
 
-export const APP_ROLES = ["editor", "admin", "owner"] as const;
-export type AppRole = (typeof APP_ROLES)[number];
-export const appRoleSchema = z.enum(APP_ROLES);
+import { appRoleSchema, roleAtLeast, type AppRole } from "./auth-roles";
 
-/** editor < admin < owner, as in the database (public.has_role). */
-const RANK: Record<AppRole, number> = { editor: 1, admin: 2, owner: 3 };
-
-export const ROLE_LABELS: Record<AppRole, string> = { editor: "Editor", admin: "Admin", owner: "Owner" };
+export { APP_ROLES, appRoleSchema, ROLE_LABELS, roleAtLeast, type AppRole } from "./auth-roles";
 
 export interface Session {
   userId: string;
@@ -44,10 +38,6 @@ const PREVIEW_USERS: Record<AppRole, Omit<Session, "role">> = {
   admin: { userId: "preview-admin", email: "admin@example.com", name: "Sample Admin" },
   editor: { userId: "preview-editor", email: "editor@example.com", name: "Sample Editor" },
 };
-
-export function roleAtLeast(role: AppRole, min: AppRole): boolean {
-  return RANK[role] >= RANK[min];
-}
 
 /** The signed-in staff member, or null. */
 export async function getSession(): Promise<Session | null> {

@@ -222,3 +222,56 @@ export interface MenuItemRow {
   created_at: Timestamp;
   updated_at: Timestamp;
 }
+
+/** public.profiles (one per admin account) */
+export interface ProfileRow {
+  id: Uuid;
+  email: string;
+  full_name: string;
+  role: "editor" | "admin" | "owner";
+  is_active: boolean; // new accounts have no access until an owner activates them
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type EnquiryStatus = "new" | "in_progress" | "quoted" | "won" | "closed" | "spam";
+
+/** public.enquiries */
+export interface EnquiryRow {
+  id: Uuid;
+  reference: string; // e.g. "ENQ-1001"
+  name: string;
+  email: string;
+  phone: string | null;
+  company: string | null;
+  message: string;
+  budget: string | null;
+  deadline: string | null; // date, e.g. "2027-01-15"
+  source_path: string | null;
+  status: EnquiryStatus;
+  assigned_to: Uuid | null;
+  internal_notes: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+/** public.enquiry_items */
+export interface EnquiryItemRow {
+  id: Uuid;
+  enquiry_id: Uuid;
+  product_id: Uuid | null;
+  product_name: string;
+  quantity: number;
+  notes: string | null;
+}
+
+/** public.activity_log */
+export interface ActivityLogRow {
+  id: number;
+  actor_id: Uuid | null;
+  action: string;
+  entity_type: string;
+  entity_id: Uuid | null;
+  details: Record<string, unknown>;
+  created_at: Timestamp;
+}

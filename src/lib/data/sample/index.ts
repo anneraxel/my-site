@@ -19,3 +19,4 @@ export {
   sampleProductPriceOptions,
 } from "./products";
 export { sampleRedirects } from "./redirects";
+export { sampleProfiles, sampleEnquiries, sampleEnquiryItems, sampleActivity } from "./team";

@@ -46,13 +46,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: "Customers",
-    items: [{ href: "/admin/enquiries", label: "Enquiries", icon: "inbox", minRole: "admin", built: false }],
+    items: [{ href: "/admin/enquiries", label: "Enquiries", icon: "inbox", minRole: "admin", built: true }],
   },
   {
     label: "Team",
     items: [
-      { href: "/admin/users", label: "Users & roles", icon: "users", minRole: "owner", built: false },
-      { href: "/admin/activity", label: "Activity log", icon: "history", minRole: "admin", built: false },
+      { href: "/admin/users", label: "Users & roles", icon: "users", minRole: "owner", built: true },
+      { href: "/admin/activity", label: "Activity log", icon: "history", minRole: "admin", built: true },
     ],
   },
 ];

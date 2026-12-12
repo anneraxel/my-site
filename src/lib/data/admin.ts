@@ -14,7 +14,13 @@ import {
   sampleTags,
   sampleRedirects,
   sampleMenus,
+  sampleProfiles,
+  sampleEnquiries,
+  sampleEnquiryItems,
+  sampleActivity,
 } from "./sample";
+import type { EnquiryStatus } from "@/lib/types";
+import { ROLE_LABELS, type AppRole } from "@/lib/auth-roles";
 import type { ContentStatus } from "@/lib/types";
 import type { ProductFormValues } from "@/lib/validation/product";
 import type { CategoryFormValues, CollectionFormValues } from "@/lib/validation/catalog";
@@ -598,4 +604,199 @@ export interface MenuChoices extends SectionChoices {
 export async function getMenuChoices(): Promise<MenuChoices> {
   const base = await getSectionChoices();
   return { ...base, pages: samplePages.map((p) => ({ id: p.id, title: p.title })) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Enquiries                                                           */
+/* ------------------------------------------------------------------ */
+
+const profileName = (id: string | null) => sampleProfiles.find((p) => p.id === id)?.full_name ?? null;
+
+export interface AdminEnquiryListItem {
+  id: string;
+  reference: string;
+  name: string;
+  email: string;
+  company: string | null;
+  status: EnquiryStatus;
+  createdAt: string;
+  products: number;
+  preview: string;
+  assignedName: string | null;
+}
+
+export async function getAdminEnquiries(filters: { status?: string; q?: string } = {}): Promise<AdminEnquiryListItem[]> {
+  const q = filters.q?.trim().toLowerCase() ?? "";
+  return sampleEnquiries
+    .filter((e) => (filters.status ? e.status === filters.status : e.status !== "spam"))
+    .filter((e) => !q || [e.reference, e.name, e.email, e.company ?? "", e.message].some((v) => v.toLowerCase().includes(q)))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((e) => ({
+      id: e.id,
+      reference: e.reference,
+      name: e.name,
+      email: e.email,
+      company: e.company,
+      status: e.status,
+      createdAt: e.created_at,
+      products: sampleEnquiryItems.filter((i) => i.enquiry_id === e.id).length,
+      preview: e.message.replace(/\s+/g, " ").slice(0, 140),
+      assignedName: profileName(e.assigned_to),
+    }));
+}
+
+export async function getEnquiryStatusCounts(): Promise<Record<EnquiryStatus, number>> {
+  const counts = { new: 0, in_progress: 0, quoted: 0, won: 0, closed: 0, spam: 0 };
+  for (const e of sampleEnquiries) counts[e.status] += 1;
+  return counts;
+}
+
+export interface AdminEnquiry {
+  id: string;
+  reference: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  company: string | null;
+  message: string;
+  budget: string | null;
+  deadline: string | null;
+  sourcePath: string | null;
+  status: EnquiryStatus;
+  assignedTo: string | null;
+  internalNotes: string;
+  createdAt: string;
+  items: { id: string; productName: string; productId: string | null; quantity: number; notes: string | null }[];
+}
+
+export async function getAdminEnquiry(id: string): Promise<AdminEnquiry | null> {
+  const e = sampleEnquiries.find((x) => x.id === id);
+  if (!e) return null;
+  return {
+    id: e.id,
+    reference: e.reference,
+    name: e.name,
+    email: e.email,
+    phone: e.phone,
+    company: e.company,
+    message: e.message,
+    budget: e.budget,
+    deadline: e.deadline,
+    sourcePath: e.source_path,
+    status: e.status,
+    assignedTo: e.assigned_to,
+    internalNotes: e.internal_notes,
+    createdAt: e.created_at,
+    items: sampleEnquiryItems
+      .filter((i) => i.enquiry_id === e.id)
+      .map((i) => ({ id: i.id, productName: i.product_name, productId: i.product_id, quantity: i.quantity, notes: i.notes })),
+  };
+}
+
+export async function enquiryExists(id: string): Promise<boolean> {
+  return sampleEnquiries.some((e) => e.id === id);
+}
+
+/** Active admins and owners, who can be put in charge of an enquiry. */
+export async function getEnquiryAssignees(): Promise<{ id: string; name: string }[]> {
+  return sampleProfiles.filter((p) => p.is_active && p.role !== "editor").map((p) => ({ id: p.id, name: p.full_name }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Users & roles                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  role: AppRole;
+  isActive: boolean;
+}
+
+export async function getAdminUsers(): Promise<AdminUser[]> {
+  return sampleProfiles.map((p) => ({ id: p.id, email: p.email, name: p.full_name, role: p.role, isActive: p.is_active }));
+}
+
+export async function getAdminUser(id: string): Promise<AdminUser | null> {
+  return (await getAdminUsers()).find((u) => u.id === id) ?? null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Activity log                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface ActivityEntry {
+  id: number;
+  at: string;
+  who: string;
+  /** e.g. "published the page" */
+  what: string;
+  label: string | null;
+  /** Plain text after the label, e.g. " to Admin". */
+  suffix: string;
+  href: string | null;
+}
+
+const ACTION_WORDS: Record<string, string> = {
+  publish: "published",
+  update: "changed",
+  create: "added",
+  delete: "deleted",
+  invite: "invited",
+  change_role: "changed the role of",
+  deactivate: "deactivated",
+  activate: "activated",
+};
+const ENTITY_WORDS: Record<string, string> = {
+  product: "the product",
+  page: "the page",
+  category: "the category",
+  collection: "the collection",
+  media: "the picture",
+  menu: "the menu",
+  settings: "",
+  redirect: "a redirect",
+  enquiry: "the enquiry",
+  user: "",
+};
+
+function activityHref(type: string, id: string | null): string | null {
+  if (type === "settings") return "/admin/settings";
+  if (!id) return null;
+  switch (type) {
+    case "product":
+      return `/admin/products/${id}`;
+    case "page":
+      return `/admin/pages/${id}`;
+    case "category":
+      return `/admin/categories/${id}`;
+    case "collection":
+      return `/admin/collections/${id}`;
+    case "media":
+      return `/admin/media/${id}`;
+    case "enquiry":
+      return `/admin/enquiries/${id}`;
+    default:
+      return null;
+  }
+}
+
+export async function getActivity(): Promise<ActivityEntry[]> {
+  return [...sampleActivity]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((a) => {
+      const label = typeof a.details.label === "string" ? a.details.label : null;
+      const role = typeof a.details.role === "string" && a.details.role in ROLE_LABELS ? ` to ${ROLE_LABELS[a.details.role as AppRole]}` : "";
+      const entity = ENTITY_WORDS[a.entity_type] ?? a.entity_type;
+      return {
+        id: a.id,
+        at: a.created_at,
+        who: profileName(a.actor_id) ?? "Someone (account removed)",
+        what: [ACTION_WORDS[a.action] ?? a.action, entity].filter(Boolean).join(" "),
+        label: a.entity_type === "settings" ? "the site settings" : label,
+        suffix: role,
+        href: activityHref(a.entity_type, a.entity_id),
+      };
+    });
 }
