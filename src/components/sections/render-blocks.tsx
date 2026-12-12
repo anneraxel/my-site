@@ -10,8 +10,10 @@ import { CtaBannerSection } from "./cta-banner-section";
 import { ContactFormSection } from "./contact-form-section";
 import { FeaturesSection } from "./features-section";
 import { FaqSection } from "./faq-section";
+import { ImageTextSection } from "./image-text-section";
+import { EnquiryFormSection } from "./enquiry-form-section";
 
-/** Draws a page's sections in order. Section types not built yet are skipped. */
+/** Draws a page's sections in order. Unknown section types are skipped. */
 export function RenderBlocks({
   blocks,
   fullWidth = false,
@@ -51,6 +53,10 @@ export function RenderBlocks({
             return <FeaturesSection key={block.id} props={block.props} />;
           case "faq":
             return <FaqSection key={block.id} props={block.props} />;
+          case "image_text":
+            return <ImageTextSection key={block.id} props={block.props} />;
+          case "enquiry_form":
+            return <EnquiryFormSection key={block.id} props={block.props} />;
         }
       })}
     </>

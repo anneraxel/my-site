@@ -37,8 +37,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Website",
     items: [
-      { href: "/admin/homepage", label: "Homepage", icon: "layout", minRole: "editor", built: false },
-      { href: "/admin/pages", label: "Pages", icon: "file", minRole: "editor", built: false },
+      { href: "/admin/homepage", label: "Homepage", icon: "layout", minRole: "editor", built: true },
+      { href: "/admin/pages", label: "Pages", icon: "file", minRole: "editor", built: true },
       { href: "/admin/navigation", label: "Menus & footer", icon: "menu", minRole: "admin", built: false },
       { href: "/admin/settings", label: "Site settings", icon: "settings", minRole: "admin", built: false },
       { href: "/admin/redirects", label: "Redirects", icon: "link", minRole: "editor", built: false },

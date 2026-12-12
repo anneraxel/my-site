@@ -4,10 +4,9 @@ import { z } from "zod";
  * Props for each page section ("block") type, validated with Zod.
  * The same schemas will validate the section editor in the admin (Phase 3).
  *
- * Built so far: hero_slider, rich_text, category_grid, product_row, category_rows,
- * testimonials, process_steps, cta_banner, contact_form, features, faq.
- * Not built yet (sections of these types are skipped on the site and
- * listed as unfinished): logo_strip, image_text, enquiry_form.
+ * Built: hero_slider, rich_text, category_grid, product_row, category_rows,
+ * testimonials, process_steps, cta_banner, contact_form, features, faq,
+ * image_text, enquiry_form. logo_strip was dropped (sections of that type are skipped).
  */
 
 const text = (max: number) => z.string().trim().max(max);
@@ -84,7 +83,7 @@ export const heroSliderProps = z.object({
   slides: z
     .array(
       z.object({
-        image_id: z.uuid(),
+        image_id: z.uuid({ message: "Choose a picture" }),
         /** Optional taller picture for phones. */
         mobile_image_id: z.uuid().nullable().default(null),
         /** Describe the picture, including any words written on it. */
@@ -189,6 +188,27 @@ export const faqProps = z.object({
     .max(40),
 });
 
+/** A picture next to formatted text, with an optional button. */
+export const imageTextProps = z.object({
+  heading: text(160).default(""),
+  html: text(20000).default(""), // sanitised before saving and before rendering
+  image_id: z.uuid({ message: "Choose a picture" }),
+  /** Describe the picture. Empty = use the description saved in the media library. */
+  alt: text(200).default(""),
+  image_side: z.enum(["left", "right"]).default("left"),
+  button_label: text(40).default(""),
+  button_link: z.union([linkHref, z.literal("")]).default(""),
+}).refine((p) => !p.button_label || p.button_link, { message: "Add a link for the button", path: ["button_link"] });
+
+/** "Get a quote" form without products (saved as an enquiry). */
+export const enquiryFormProps = z.object({
+  heading: text(120).default("Get a Free Quote"),
+  intro: text(400).default(""),
+  submit_label: text(40).default("Send Enquiry"),
+  ask_company: z.boolean().default(true),
+  ask_quantity: z.boolean().default(true),
+});
+
 export const blockPropsSchemas = {
   hero_slider: heroSliderProps,
   rich_text: richTextProps,
@@ -201,6 +221,8 @@ export const blockPropsSchemas = {
   contact_form: contactFormProps,
   features: featuresProps,
   faq: faqProps,
+  image_text: imageTextProps,
+  enquiry_form: enquiryFormProps,
 } as const;
 
 export type BuiltBlockType = keyof typeof blockPropsSchemas;
@@ -216,4 +238,6 @@ export type ParsedBlock =
   | { id: string; type: "cta_banner"; props: z.infer<typeof ctaBannerProps> }
   | { id: string; type: "contact_form"; props: z.infer<typeof contactFormProps> }
   | { id: string; type: "features"; props: z.infer<typeof featuresProps> }
-  | { id: string; type: "faq"; props: z.infer<typeof faqProps> };
+  | { id: string; type: "faq"; props: z.infer<typeof faqProps> }
+  | { id: string; type: "image_text"; props: z.infer<typeof imageTextProps> }
+  | { id: string; type: "enquiry_form"; props: z.infer<typeof enquiryFormProps> };

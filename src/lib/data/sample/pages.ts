@@ -313,12 +313,17 @@ const aboutBlocks: BlockRow[] = [
     },
   },
   {
+    // PLACEHOLDER picture: a sample product photo; swap in a photo of the team or workshop.
     id: "about-story",
-    type: "rich_text",
+    type: "image_text",
     visible: true,
     props: {
       heading: "Who we are",
-      style: "plain",
+      image_id: sampleMediaId("hero/gift-box.webp"),
+      alt: "",
+      image_side: "right",
+      button_label: "See our products",
+      button_link: "/products",
       html:
         "<p>From team T-shirts and embroidered polo shirts to stickers, gift sets and premium boxes, we handle your order " +
         "from the first idea to the finished product. Our team checks your artwork, recommends the best print method for " +
@@ -388,7 +393,18 @@ const printingServicesBlocks: BlockRow[] = [
         "<a href=\"/contact\">Contact us</a> or send an enquiry from any product page.</p>",
     },
   },
-  orderCta,
+  {
+    id: "services-quote",
+    type: "enquiry_form",
+    visible: true,
+    props: {
+      heading: "Get a Free Quote",
+      intro: "Tell us what you need and we will reply with a price and the best printing method for your design.",
+      submit_label: "Send Enquiry",
+      ask_company: true,
+      ask_quantity: true,
+    },
+  },
 ];
 
 const faqBlocks: BlockRow[] = [
@@ -463,7 +479,7 @@ const faqBlocks: BlockRow[] = [
   orderCta,
 ];
 
-/** PLACEHOLDER: no project photos yet. A photo gallery needs the image_text section (not built yet). */
+/** PLACEHOLDER: no project photos yet. Once there are photos, add image_text sections in the admin. */
 const recentProjectsBlocks: BlockRow[] = [
   {
     id: "projects-intro",

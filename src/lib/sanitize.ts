@@ -27,3 +27,21 @@ export function sanitizeRichText(html: string): string {
     },
   });
 }
+
+/** Cleans every formatted-text field inside one page section's settings. */
+export function sanitizeSectionProps(type: string, props: Record<string, unknown>): Record<string, unknown> {
+  const clean = (v: unknown) => (typeof v === "string" ? sanitizeRichText(v) : v);
+  const cleanList = (list: unknown, key: string) =>
+    Array.isArray(list) ? list.map((item) => (item && typeof item === "object" ? { ...item, [key]: clean((item as Record<string, unknown>)[key]) } : item)) : list;
+  switch (type) {
+    case "rich_text":
+    case "image_text":
+      return { ...props, html: clean(props.html) };
+    case "process_steps":
+      return { ...props, steps: cleanList(props.steps, "html") };
+    case "faq":
+      return { ...props, items: cleanList(props.items, "answer_html") };
+    default:
+      return props;
+  }
+}

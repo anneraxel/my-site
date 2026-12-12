@@ -16,6 +16,7 @@ import {
 import type { ContentStatus } from "@/lib/types";
 import type { ProductFormValues } from "@/lib/validation/product";
 import type { CategoryFormValues, CollectionFormValues } from "@/lib/validation/catalog";
+import { SECTION_TYPES, type PageFormValues, type SectionValue } from "@/lib/validation/page";
 import { priceTiersSchema } from "@/lib/pricing";
 import { matchesWordStarts, toWords } from "@/lib/search";
 import { toImageData, type ImageData } from "./media";
@@ -415,4 +416,106 @@ export async function getAdminMediaItem(id: string): Promise<(AdminMediaItem & {
 /** All pictures, for picture pickers. */
 export async function getImageChoices(): Promise<ImageData[]> {
   return sampleMedia.filter((m) => m.mime_type.startsWith("image/")).map((m) => toImageData(m));
+}
+
+/* ------------------------------------------------------------------ */
+/* Pages and homepage                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Where a page is shown on the public website. */
+export function publicPathForPage(slug: string): string {
+  if (slug === "home") return "/";
+  if (slug === "products") return "/products";
+  return `/${slug}`;
+}
+
+export interface AdminPageListItem {
+  id: string;
+  title: string;
+  slug: string;
+  path: string;
+  status: ContentStatus;
+  isSystem: boolean;
+  sections: number;
+  hiddenSections: number;
+}
+
+export async function getAdminPages(): Promise<AdminPageListItem[]> {
+  return samplePages.map((p) => ({
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    path: publicPathForPage(p.slug),
+    status: p.status,
+    isSystem: p.is_system,
+    sections: p.content.blocks.length,
+    hiddenSections: p.content.blocks.filter((b) => !b.visible).length,
+  }));
+}
+
+export async function getAdminPageMeta(id: string): Promise<{ id: string; title: string; slug: string; isSystem: boolean } | null> {
+  const p = samplePages.find((x) => x.id === id);
+  return p ? { id: p.id, title: p.title, slug: p.slug, isSystem: p.is_system } : null;
+}
+
+export interface AdminPageForm {
+  id: string;
+  isSystem: boolean;
+  status: ContentStatus;
+  path: string;
+  values: PageFormValues;
+}
+
+/** One page for the editor (Phase 4: the draft if there is one, else the live page). */
+export async function getAdminPage(idOrSlug: { id: string } | { slug: string }): Promise<AdminPageForm | null> {
+  const p = samplePages.find((x) => ("id" in idOrSlug ? x.id === idOrSlug.id : x.slug === idOrSlug.slug));
+  if (!p) return null;
+  return {
+    id: p.id,
+    isSystem: p.is_system,
+    status: p.status,
+    path: publicPathForPage(p.slug),
+    values: {
+      title: p.title,
+      slug: p.slug,
+      seo_title: p.seo_title ?? "",
+      seo_description: p.seo_description ?? "",
+      og_image_id: p.og_image_id,
+      // Sections of types that no longer exist (logo_strip) are left out of the editor.
+      blocks: p.content.blocks
+        .filter((b) => (SECTION_TYPES as string[]).includes(b.type))
+        .map((b) => ({ id: b.id, type: b.type as SectionValue["type"], visible: b.visible, props: structuredClone(b.props) })),
+    },
+  };
+}
+
+export const EMPTY_PAGE_VALUES: PageFormValues = {
+  title: "",
+  slug: "",
+  seo_title: "",
+  seo_description: "",
+  og_image_id: null,
+  blocks: [],
+};
+
+export async function getTakenPageSlugs(): Promise<{ id: string; slug: string }[]> {
+  return samplePages.map((p) => ({ id: p.id, slug: p.slug }));
+}
+
+export interface SectionChoices {
+  categories: { id: string; name: string; parentName: string | null }[];
+  collections: { id: string; name: string }[];
+  products: { id: string; name: string }[];
+  images: ImageData[];
+}
+
+/** Lists the section editor chooses from (categories, collections, products, pictures). */
+export async function getSectionChoices(): Promise<SectionChoices> {
+  const { categories, collections, images } = await getProductFormChoices();
+  return {
+    categories,
+    collections,
+    images,
+    products: [...sampleProducts].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ id: p.id, name: p.name })),
+  };
 }
