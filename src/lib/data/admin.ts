@@ -9,10 +9,13 @@ import {
   sampleProducts,
   sampleProductSpecs,
   sampleProductTags,
+  sampleMenuItems,
+  sampleSiteSettings,
   sampleTags,
 } from "./sample";
 import type { ContentStatus } from "@/lib/types";
 import type { ProductFormValues } from "@/lib/validation/product";
+import type { CategoryFormValues, CollectionFormValues } from "@/lib/validation/catalog";
 import { priceTiersSchema } from "@/lib/pricing";
 import { matchesWordStarts, toWords } from "@/lib/search";
 import { toImageData, type ImageData } from "./media";
@@ -212,4 +215,204 @@ export async function getAdminCategoryFilterChoices(): Promise<{ id: string; nam
     .filter((c) => c.parent_id === null)
     .sort((a, b) => a.position - b.position)
     .map((c) => ({ id: c.id, name: c.name }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Categories and collections                                          */
+/* ------------------------------------------------------------------ */
+
+export async function categoryUsage(id: string): Promise<{ products: number; children: number }> {
+  return {
+    products: sampleProductCategories.filter((pc) => pc.category_id === id).length,
+    children: sampleCategories.filter((c) => c.parent_id === id).length,
+  };
+}
+
+export async function collectionUsage(id: string): Promise<{ products: number }> {
+  return { products: sampleProductTags.filter((pt) => pt.tag_id === id).length };
+}
+
+export interface AdminCategoryItem {
+  id: string;
+  name: string;
+  slug: string;
+  isVisible: boolean;
+  image: ImageData | null;
+  products: number;
+  children: AdminCategoryItem[];
+}
+
+const imageById = (id: string | null) => {
+  const m = id ? sampleMedia.find((x) => x.id === id) : undefined;
+  return m ? toImageData(m) : null;
+};
+
+/** Categories as a two-level tree, in their display order. */
+export async function getAdminCategories(): Promise<AdminCategoryItem[]> {
+  const byPos = [...sampleCategories].sort((a, b) => a.position - b.position);
+  const item = (c: (typeof sampleCategories)[number]): AdminCategoryItem => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    isVisible: c.is_visible,
+    image: imageById(c.image_id),
+    products: sampleProductCategories.filter((pc) => pc.category_id === c.id).length,
+    children: byPos.filter((x) => x.parent_id === c.id).map(item),
+  });
+  return byPos.filter((c) => c.parent_id === null).map(item);
+}
+
+export interface AdminCategoryForm {
+  id: string | null;
+  values: CategoryFormValues;
+  hasChildren: boolean;
+}
+
+export async function getAdminCategory(id: string): Promise<AdminCategoryForm | null> {
+  const c = sampleCategories.find((x) => x.id === id);
+  if (!c) return null;
+  return {
+    id: c.id,
+    hasChildren: sampleCategories.some((x) => x.parent_id === id),
+    values: {
+      name: c.name,
+      slug: c.slug,
+      description: c.description,
+      parent_id: c.parent_id,
+      image_id: c.image_id,
+      is_visible: c.is_visible,
+      seo_title: c.seo_title ?? "",
+      seo_description: c.seo_description ?? "",
+    },
+  };
+}
+
+export async function getParentCategoryChoices(): Promise<{ id: string; name: string }[]> {
+  return getAdminCategoryFilterChoices();
+}
+
+export interface AdminCollectionItem {
+  id: string;
+  name: string;
+  slug: string;
+  layout: "grid" | "ranked";
+  isVisible: boolean;
+  products: number;
+}
+
+export async function getAdminCollections(): Promise<AdminCollectionItem[]> {
+  return [...sampleTags]
+    .sort((a, b) => a.position - b.position)
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      slug: t.slug,
+      layout: t.layout,
+      isVisible: t.is_visible,
+      products: sampleProductTags.filter((pt) => pt.tag_id === t.id).length,
+    }));
+}
+
+export async function getAdminCollection(id: string): Promise<{ id: string; values: CollectionFormValues } | null> {
+  const t = sampleTags.find((x) => x.id === id);
+  if (!t) return null;
+  return {
+    id: t.id,
+    values: {
+      name: t.name,
+      slug: t.slug,
+      description: t.description,
+      layout: t.layout,
+      is_visible: t.is_visible,
+      seo_title: t.seo_title ?? "",
+      seo_description: t.seo_description ?? "",
+    },
+  };
+}
+
+export async function getTakenSlugs(kind: "category" | "collection"): Promise<{ id: string; slug: string }[]> {
+  const rows = kind === "category" ? sampleCategories : sampleTags;
+  return rows.map((r) => ({ id: r.id, slug: r.slug }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Media library                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface MediaUse {
+  label: string;
+  href: string;
+}
+
+/** Everywhere a picture is used (pictures in use cannot be deleted). */
+export async function mediaUsage(id: string): Promise<MediaUse[]> {
+  const uses: MediaUse[] = [];
+  for (const pi of sampleProductImages.filter((i) => i.media_id === id)) {
+    const p = sampleProducts.find((x) => x.id === pi.product_id);
+    if (p) uses.push({ label: `Product: ${p.name}`, href: `/admin/products/${p.id}` });
+  }
+  for (const c of sampleCategories.filter((x) => x.image_id === id)) {
+    uses.push({ label: `Category: ${c.name}`, href: `/admin/categories/${c.id}` });
+  }
+  for (const m of sampleMenuItems.filter((x) => x.image_id === id)) {
+    uses.push({ label: `Menu: ${m.label}`, href: "/admin/navigation" });
+  }
+  const settings = JSON.stringify(sampleSiteSettings.data);
+  if (settings.includes(id)) uses.push({ label: "Site settings (logo or sharing picture)", href: "/admin/settings" });
+  for (const page of samplePages) {
+    if (JSON.stringify(page.content).includes(id)) {
+      uses.push({ label: `Page: ${page.title}`, href: page.slug === "home" ? "/admin/homepage" : `/admin/pages/${page.id}` });
+    }
+  }
+  return uses;
+}
+
+export interface AdminMediaItem extends ImageData {
+  fileName: string;
+  folder: string;
+  sizeBytes: number;
+  mimeType: string;
+  uses: number;
+}
+
+export async function getAdminMedia(filters: { q?: string; folder?: string } = {}): Promise<AdminMediaItem[]> {
+  const q = (filters.q ?? "").trim().toLowerCase();
+  const rows = sampleMedia
+    .filter((m) => !filters.folder || m.folder === filters.folder)
+    .filter((m) => !q || `${m.file_name} ${m.alt_text}`.toLowerCase().includes(q));
+  return Promise.all(
+    rows.map(async (m) => ({
+      ...toImageData(m),
+      fileName: m.file_name,
+      folder: m.folder,
+      sizeBytes: m.size_bytes,
+      mimeType: m.mime_type,
+      uses: (await mediaUsage(m.id)).length,
+    })),
+  );
+}
+
+export async function getMediaFolders(): Promise<string[]> {
+  return [...new Set(sampleMedia.map((m) => m.folder))].sort();
+}
+
+export async function getAdminMediaItem(id: string): Promise<(AdminMediaItem & { usedIn: MediaUse[] }) | null> {
+  const m = sampleMedia.find((x) => x.id === id);
+  if (!m) return null;
+  const usedIn = await mediaUsage(id);
+  return {
+    ...toImageData(m),
+    alt: m.alt_text,
+    fileName: m.file_name,
+    folder: m.folder,
+    sizeBytes: m.size_bytes,
+    mimeType: m.mime_type,
+    uses: usedIn.length,
+    usedIn,
+  };
+}
+
+/** All pictures, for picture pickers. */
+export async function getImageChoices(): Promise<ImageData[]> {
+  return sampleMedia.filter((m) => m.mime_type.startsWith("image/")).map((m) => toImageData(m));
 }
