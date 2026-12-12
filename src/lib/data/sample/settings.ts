@@ -1,7 +1,7 @@
 /**
  * SAMPLE DATA — the single row of public.site_settings.
  * Brand values Rachelle supplied: name VMOM, colours #00417B (navy) and
- * #FCD512 (yellow) with white and black, Avenir. Contact details: address, hours and map from Google; no phone yet.
+ * #FCD512 (yellow) with white and black, Avenir. Contact details: address, hours, map and phone from Google.
  * Everything else (tagline, SEO text) is placeholder copy to edit in the admin.
  */
 import type { SiteSettingsRow } from "@/lib/types";
@@ -25,9 +25,9 @@ export const sampleSiteSettings: SiteSettingsRow = {
     fonts: { heading: "Avenir", body: "Avenir" },
     contact: {
       email: "",
-      phone: "",
-      whatsapp: "",
-      // From VMOM's Google Business Profile (Dec 2026). Phone left out until Rachelle confirms it may be published.
+      phone: "+65 8189 2992",
+      whatsapp: "+65 8189 2992",
+      // From VMOM's Google Business Profile (Dec 2026). Rachelle confirmed the phone/WhatsApp may be published (Dec 2026).
       address: "Block 2 Defu South Street 1, #06-05 (Lift Lobby C), Singapore 533755",
       hours: "Mon – Fri: 9am – 6pm\nSaturday: 9am – 1pm\nSunday: Closed",
       map_url: "https://www.google.com/maps/place/VMOM+Pte+Ltd/data=!4m2!3m1!1s0x0:0xe6e4a0fbc6614408",
@@ -46,12 +46,12 @@ export const sampleSiteSettings: SiteSettingsRow = {
       info_note:
         "Prices shown are a starting guide. Your final quote depends on quantity, print method, " +
         "number of colours and deadline. Send us an enquiry and we will reply with an exact price.",
-      // PLACEHOLDER: confirm with the business before going live.
-      delivery_note: "Price includes FREE delivery to 1 standard location in Singapore.",
+      // Confirmed by Rachelle (Dec 2026): delivery is S$30, charged on top of the product price.
+      delivery_note: "Delivery: S$30 to 1 location in Singapore (not included in the price shown).",
       lead_time_note:
         "Lead time does not include:\n1. Time for us to prepare your artwork.\n2. Time for you to approve the artwork before we start production.",
     },
-    // PLACEHOLDER: only show GST if VMOM is GST-registered. Confirm before going live.
+    // VMOM is GST-registered (confirmed by Rachelle, Dec 2026). Rate: 9%.
     tax: { enabled: true, label: "GST", rate: 9 },
     currency: "SGD",
   },
