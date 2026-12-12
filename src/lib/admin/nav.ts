@@ -28,7 +28,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Catalogue",
     items: [
-      { href: "/admin/products", label: "Products", icon: "box", minRole: "editor", built: false },
+      { href: "/admin/products", label: "Products", icon: "box", minRole: "editor", built: true },
       { href: "/admin/categories", label: "Categories", icon: "folder", minRole: "editor", built: false },
       { href: "/admin/collections", label: "Collections", icon: "tag", minRole: "editor", built: false },
       { href: "/admin/media", label: "Media library", icon: "image", minRole: "editor", built: false },
