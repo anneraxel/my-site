@@ -35,7 +35,9 @@ export const collectionFormSchema = z.object({
 export type CollectionFormValues = z.infer<typeof collectionFormSchema>;
 
 export const idSchema = z.uuid();
-export const moveSchema = z.object({ id: z.uuid(), direction: z.enum(["up", "down"]) });
+/** New order of one list: main categories (parent_id null), the subcategories of one category, or all collections. */
+export const orderSchema = z.object({ parent_id: z.uuid().nullable().default(null), ids: z.array(z.uuid()).min(1).max(500) });
+export const visibilitySchema = z.object({ id: z.uuid(), is_visible: z.boolean() });
 
 /* ---- media library ---- */
 

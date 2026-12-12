@@ -2,8 +2,8 @@
 
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
-import { categoryUsage, collectionUsage } from "@/lib/data/admin";
-import { categoryFormSchema, collectionFormSchema, idSchema, moveSchema } from "@/lib/validation/catalog";
+import { categorySiblingIds, categoryUsage, collectionIds, collectionUsage } from "@/lib/data/admin";
+import { categoryFormSchema, collectionFormSchema, idSchema, orderSchema, visibilitySchema } from "@/lib/validation/catalog";
 import { failed, invalid, notConnected, type ActionResult } from "./result";
 
 /**
@@ -38,10 +38,22 @@ export async function deleteCategory(id: unknown): Promise<ActionResult> {
   return notConnected("Not deleted");
 }
 
-export async function moveCategory(input: unknown): Promise<ActionResult> {
+export async function saveCategoryOrder(input: unknown): Promise<ActionResult> {
   await requireRole("editor");
-  if (!moveSchema.safeParse(input).success) return failed("That category could not be found.");
+  const parsed = orderSchema.safeParse(input);
+  if (!parsed.success) return failed("The new order could not be read. Please reload the page and try again.");
+  const { parent_id, ids } = parsed.data;
+  if (!sameSet(ids, await categorySiblingIds(parent_id))) {
+    return failed("The list changed while you were sorting. Please reload the page and try again.");
+  }
   return notConnected("Order not saved");
+}
+
+export async function setCategoryVisible(input: unknown): Promise<ActionResult> {
+  await requireRole("editor");
+  const parsed = visibilitySchema.safeParse(input);
+  if (!parsed.success) return failed("That category could not be found.");
+  return notConnected(parsed.data.is_visible ? "Not switched on" : "Not switched off");
 }
 
 export async function saveCollection(input: unknown): Promise<ActionResult> {
@@ -60,8 +72,23 @@ export async function deleteCollection(id: unknown): Promise<ActionResult> {
   return notConnected("Not deleted");
 }
 
-export async function moveCollection(input: unknown): Promise<ActionResult> {
+export async function saveCollectionOrder(input: unknown): Promise<ActionResult> {
   await requireRole("editor");
-  if (!moveSchema.safeParse(input).success) return failed("That collection could not be found.");
+  const parsed = orderSchema.safeParse(input);
+  if (!parsed.success) return failed("The new order could not be read. Please reload the page and try again.");
+  if (!sameSet(parsed.data.ids, await collectionIds())) {
+    return failed("The list changed while you were sorting. Please reload the page and try again.");
+  }
   return notConnected("Order not saved");
+}
+
+export async function setCollectionVisible(input: unknown): Promise<ActionResult> {
+  await requireRole("editor");
+  const parsed = visibilitySchema.safeParse(input);
+  if (!parsed.success) return failed("That collection could not be found.");
+  return notConnected(parsed.data.is_visible ? "Not switched on" : "Not switched off");
+}
+
+function sameSet(a: string[], b: string[]): boolean {
+  return a.length === b.length && new Set(a).size === a.length && b.every((id) => a.includes(id));
 }

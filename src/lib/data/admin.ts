@@ -239,6 +239,14 @@ export async function categoryUsage(id: string): Promise<{ products: number; chi
   };
 }
 
+/** Ids in one list, to check a new order contains exactly these (nothing added or lost). */
+export async function categorySiblingIds(parentId: string | null): Promise<string[]> {
+  return sampleCategories.filter((c) => c.parent_id === parentId).map((c) => c.id);
+}
+export async function collectionIds(): Promise<string[]> {
+  return sampleTags.map((t) => t.id);
+}
+
 export async function collectionUsage(id: string): Promise<{ products: number }> {
   return { products: sampleProductTags.filter((pt) => pt.tag_id === id).length };
 }
