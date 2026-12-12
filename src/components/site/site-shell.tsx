@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Header } from "./header";
 import { Footer } from "./footer";
+import { ContactDock } from "./contact-dock";
 
-/** Frame for every public page: skip link, header, page content, footer. */
+/** Frame for every public page: skip link, header, page content, footer, floating Products / Contact bar. */
 export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <>
@@ -17,6 +18,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
+      {/* Room under the footer so the floating Products / Contact bar never covers it. */}
+      <div aria-hidden="true" className="h-20 bg-primary print:hidden" />
+      <ContactDock />
     </>
   );
 }

@@ -60,8 +60,10 @@ export const siteSettingsSchema = z.object({
       address: optionalText(500),
       hours: optionalText(200),
       map_url: optionalUrl,
+      /** Small note shown next to the address in the contact pop-up, e.g. "By appointment only". */
+      address_note: optionalText(60).default(""),
     })
-    .catch({ email: "", phone: "", whatsapp: "", address: "", hours: "", map_url: "" }),
+    .catch({ email: "", phone: "", whatsapp: "", address: "", hours: "", map_url: "", address_note: "" }),
   social: z
     .object({
       facebook: optionalUrl,
@@ -137,6 +139,7 @@ export const siteSettingsFormSchema = z.object({
     address: text(500, "Address"),
     hours: text(200, "Opening hours"),
     map_url: formUrl("Map link"),
+    address_note: text(60, "Address note"),
   }),
   social: z.object({
     facebook: formUrl("Facebook link"),

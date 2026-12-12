@@ -189,6 +189,15 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             />
           </div>
           <TextArea label="Address" rows={2} value={contact.address} onChange={(v) => setIn("contact", "address", v)} maxLength={500} error={errors["contact.address"]} />
+          <TextField
+            label="Note next to the address (optional)"
+            value={contact.address_note}
+            onChange={(v) => setIn("contact", "address_note", v)}
+            maxLength={60}
+            placeholder="e.g. By appointment only"
+            error={errors["contact.address_note"]}
+            hint="Shown as a small label beside the address in the Contact pop-up."
+          />
           <TextArea
             label="Opening hours"
             rows={3}

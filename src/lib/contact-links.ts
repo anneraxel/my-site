@@ -18,3 +18,21 @@ export function mapEmbedSrc(query: string): string | null {
   const q = query.trim();
   return q ? `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed` : null;
 }
+
+/** "Mon – Fri: 9am – 6pm" lines → [{ label: "Mon – Fri:", value: "9am – 6pm" }]. */
+export function parseHours(hours: string): { label: string; value: string }[] {
+  return hours
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const at = line.indexOf(":");
+      return at > 0 ? { label: line.slice(0, at + 1), value: line.slice(at + 1).trim() } : { label: "", value: line };
+    });
+}
+
+/** Google Maps link for an address (used when no map link is set). */
+export function mapSearchHref(query: string): string | null {
+  const q = query.trim();
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
+}
