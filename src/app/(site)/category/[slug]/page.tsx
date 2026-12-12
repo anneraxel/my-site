@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/category/[slug]">
   return {
     title: category.seo_title || category.name,
     description: category.seo_description || category.description || undefined,
+    alternates: { canonical: `/category/${category.slug}` },
   };
 }
 

@@ -32,6 +32,7 @@ export async function generateMetadata({
       cover && !cover.isSvg
         ? { images: [{ url: cover.src, alt: cover.alt }] }
         : undefined,
+    alternates: { canonical: `/products/${product.slug}` },
   };
 }
 

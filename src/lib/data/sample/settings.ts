@@ -6,7 +6,7 @@
  */
 import type { SiteSettingsRow } from "@/lib/types";
 import { SAMPLE_TIME } from "./ids";
-import { SAMPLE_LOGO_ID } from "./media";
+import { SAMPLE_LOGO_ID, sampleMediaId } from "./media";
 
 export const sampleSiteSettings: SiteSettingsRow = {
   id: 1,
@@ -35,9 +35,11 @@ export const sampleSiteSettings: SiteSettingsRow = {
     social: { facebook: "", instagram: "", tiktok: "", linkedin: "", youtube: "" },
     seo: {
       title_template: "%s | VMOM",
+      // Suggested by Claude, Dec 2026 (Rachelle asked for a suggestion). Shown in Google when a page has no description of its own.
       default_description:
-        "Custom T-shirts, stickers, corporate gifts and packaging. Request a free quote from VMOM.",
-      og_image_media_id: null,
+        "Custom T-shirts, polo shirts, stickers, corporate gifts and packaging in Singapore. Low minimum order and instant price quotes. Get a free quote today.",
+      // Picture shown when a link is shared (WhatsApp, Facebook). Temporary: the premium box banner until a 1200 × 630 picture is made.
+      og_image_media_id: sampleMediaId("banners/premium box.jpg"),
     },
     product_page: {
       image_note:

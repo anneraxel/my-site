@@ -45,13 +45,17 @@ const stickers = category(
   null,
   1,
 );
-const gifts = category(
-  "Corporate Gifts",
-  "corporate-gifts",
-  "Branded drinkware, bags, stationery and giveaways your clients and team will actually use.",
-  null,
-  2,
-);
+const gifts = {
+  ...category(
+    "Corporate Gifts",
+    "corporate-gifts",
+    "Branded drinkware, bags, stationery and giveaways your clients and team will actually use.",
+    null,
+    2,
+  ),
+  // From Rachelle's SEO sheet (Dec 2026); " | VMOM" is added automatically.
+  seo_title: "Custom Corporate Gifts Singapore",
+};
 const packaging = category(
   "Packaging",
   "packaging",

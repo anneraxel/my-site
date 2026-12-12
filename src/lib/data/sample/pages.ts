@@ -498,7 +498,12 @@ const recentProjectsBlocks: BlockRow[] = [
 ];
 
 export const samplePages: PageRow[] = [
-  page(1, "home", "Home", true, homeBlocks),
+  {
+    ...page(1, "home", "Home", true, homeBlocks),
+    // The homepage title is used in full (no " | VMOM" added). Suggested by Claude, Dec 2026.
+    seo_title: "Custom Merch, Corporate Gifts & Packaging Singapore | VMOM",
+    seo_description: "Custom T-shirts, polo shirts, stickers, corporate gifts and packaging in Singapore. Low minimum order and instant price quotes. Get a free quote today.",
+  },
   page(2, "contact", "Contact Us", true, [
     {
       id: "contact-intro",

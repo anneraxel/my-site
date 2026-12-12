@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getBranding, getSiteSettings } from "@/lib/data/settings";
+import { getMediaById } from "@/lib/data/media";
+import { siteUrl } from "@/lib/site-url";
 import { themeStyle } from "@/lib/brand/theme";
 import { Nunito_Sans } from "next/font/google";
 import "./globals.css";
@@ -9,10 +11,19 @@ const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito-sa
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings, logo } = await getBranding();
+  const shareImage = await getMediaById(settings.seo.og_image_media_id);
+  const images =
+    shareImage && !shareImage.isSvg
+      ? [{ url: shareImage.src, alt: shareImage.alt, width: shareImage.width ?? undefined, height: shareImage.height ?? undefined }]
+      : undefined;
   return {
+    metadataBase: siteUrl(),
     title: { default: settings.site_name, template: settings.seo.title_template },
     description: settings.seo.default_description || settings.tagline || undefined,
     icons: logo ? { icon: logo.src } : undefined,
+    // Preview when a link is shared on WhatsApp, Facebook, LinkedIn …
+    openGraph: { type: "website", siteName: settings.site_name, locale: "en_SG", images },
+    twitter: { card: images ? "summary_large_image" : "summary" },
   };
 }
 

@@ -14,7 +14,12 @@ import { ProductList } from "@/components/site/product-list";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublishedPage("products");
   if (!page) return {};
-  return { title: page.seo_title || page.title, description: page.seo_description || undefined };
+  return {
+    title: page.seo_title || page.title,
+    description: page.seo_description || undefined,
+    // Filtered and sorted versions (?category=…&sort=…) all point Google to the main page.
+    alternates: { canonical: "/products" },
+  };
 }
 
 /**

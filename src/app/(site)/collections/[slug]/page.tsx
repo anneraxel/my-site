@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/collections/[slug
   return {
     title: collection.seo_title || collection.name,
     description: collection.seo_description || collection.description || undefined,
+    alternates: { canonical: `/collections/${collection.slug}` },
   };
 }
 

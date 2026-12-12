@@ -17,7 +17,11 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   const { slug } = await params;
   const page = ownRoute.includes(slug) ? null : await getPublishedPage(slug);
   if (!page) return {};
-  return { title: page.seo_title || page.title, description: page.seo_description || undefined };
+  return {
+    title: page.seo_title || page.title,
+    description: page.seo_description || undefined,
+    alternates: { canonical: `/${page.slug}` },
+  };
 }
 
 /** Any other published page built from sections: /how-to-order, /reviews, /about-us … */
