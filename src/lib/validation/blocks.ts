@@ -5,10 +5,9 @@ import { z } from "zod";
  * The same schemas will validate the section editor in the admin (Phase 3).
  *
  * Built so far: hero_slider, rich_text, category_grid, product_row, category_rows,
- * testimonials, process_steps, cta_banner, contact_form.
+ * testimonials, process_steps, cta_banner, contact_form, features, faq.
  * Not built yet (sections of these types are skipped on the site and
- * listed as unfinished): features, logo_strip, faq,
- * image_text, enquiry_form.
+ * listed as unfinished): logo_strip, image_text, enquiry_form.
  */
 
 const text = (max: number) => z.string().trim().max(max);
@@ -171,6 +170,25 @@ export const contactFormProps = z.object({
   show_map: z.boolean().default(true),
 });
 
+/** "Why choose us" points: cards with an icon, a short title and a sentence. */
+export const featuresProps = z.object({
+  heading: text(160).default(""),
+  intro: text(400).default(""),
+  items: z
+    .array(z.object({ icon: text(40).default(""), title: text(80).min(1), text: text(400).default("") }))
+    .min(1)
+    .max(12),
+});
+
+/** Questions that open and close to show the answer. Answers are sanitised rich text. */
+export const faqProps = z.object({
+  heading: text(160).default(""),
+  items: z
+    .array(z.object({ question: text(200).min(1), answer_html: text(5000).default("") }))
+    .min(1)
+    .max(40),
+});
+
 export const blockPropsSchemas = {
   hero_slider: heroSliderProps,
   rich_text: richTextProps,
@@ -181,6 +199,8 @@ export const blockPropsSchemas = {
   process_steps: processStepsProps,
   cta_banner: ctaBannerProps,
   contact_form: contactFormProps,
+  features: featuresProps,
+  faq: faqProps,
 } as const;
 
 export type BuiltBlockType = keyof typeof blockPropsSchemas;
@@ -194,4 +214,6 @@ export type ParsedBlock =
   | { id: string; type: "testimonials"; props: z.infer<typeof testimonialsProps> }
   | { id: string; type: "process_steps"; props: z.infer<typeof processStepsProps> }
   | { id: string; type: "cta_banner"; props: z.infer<typeof ctaBannerProps> }
-  | { id: string; type: "contact_form"; props: z.infer<typeof contactFormProps> };
+  | { id: string; type: "contact_form"; props: z.infer<typeof contactFormProps> }
+  | { id: string; type: "features"; props: z.infer<typeof featuresProps> }
+  | { id: string; type: "faq"; props: z.infer<typeof faqProps> };

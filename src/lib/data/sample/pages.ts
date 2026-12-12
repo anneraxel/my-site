@@ -294,6 +294,209 @@ const howToOrderBlocks: BlockRow[] = [
   orderCta,
 ];
 
+/**
+ * PLACEHOLDER COPY (sample text Rachelle asked for, Dec 2026) for About Us,
+ * Printing Services, FAQs and Recent Projects. Facts used: minimum orders,
+ * lead times, S$30 delivery and 9% GST from the rest of the site. Edit in the admin.
+ */
+const aboutBlocks: BlockRow[] = [
+  {
+    id: "about-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "About Us",
+      style: "callout",
+      html:
+        "<p><strong>VMOM</strong> is a Singapore printing company that helps businesses, schools and event organisers " +
+        "create <strong>custom merch, corporate gifts and packaging</strong> that people actually keep and use.</p>",
+    },
+  },
+  {
+    id: "about-story",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "Who we are",
+      style: "plain",
+      html:
+        "<p>From team T-shirts and embroidered polo shirts to stickers, gift sets and premium boxes, we handle your order " +
+        "from the first idea to the finished product. Our team checks your artwork, recommends the best print method for " +
+        "your budget, and sends you a mock-up to approve before anything is produced.</p>" +
+        "<p>We work with companies of every size, from small start-ups and F&amp;B outlets to large organisations " +
+        "planning events, staff uniforms and client gifts.</p>",
+    },
+  },
+  {
+    id: "about-why",
+    type: "features",
+    visible: true,
+    props: {
+      heading: "Why choose VMOM",
+      intro: "",
+      items: [
+        { icon: "bolt", title: "Instant price quote", text: "See your price per piece in seconds, right on the product page." },
+        { icon: "package", title: "Low minimum order", text: "T-shirts and polo shirts start from just 20 pieces." },
+        { icon: "pencil", title: "Mock-up before production", text: "You see and approve your design before we print a single piece." },
+        { icon: "printer", title: "The right print method", text: "Silkscreen, DTF or embroidery: we recommend what suits your design and budget." },
+        { icon: "gift", title: "Everything in one place", text: "Apparel, stickers, corporate gifts and packaging from one team." },
+        { icon: "chat", title: "Friendly local team", text: "Visit us in Defu, or chat with us on WhatsApp." },
+      ],
+    },
+  },
+  orderCta,
+];
+
+const printingServicesBlocks: BlockRow[] = [
+  {
+    id: "services-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "Printing Services",
+      style: "callout",
+      html:
+        "<p>We offer a range of <strong>printing and branding methods</strong>, so your logo looks its best on every product.</p>",
+    },
+  },
+  {
+    id: "services-methods",
+    type: "features",
+    visible: true,
+    props: {
+      heading: "Our printing methods",
+      intro: "",
+      items: [
+        { icon: "printer", title: "Silkscreen printing", text: "Bold, long-lasting colour for logos with 1 or 2 colours. Great value for larger quantities." },
+        { icon: "image", title: "DTF printing", text: "Full-colour designs, gradients and photos printed on fabric with fine detail." },
+        { icon: "shirt", title: "Embroidery", text: "A premium stitched finish for polo shirts, caps and uniforms." },
+        { icon: "sticker", title: "Stickers & labels", text: "Die-cut, kiss-cut, vinyl and transparent stickers in any shape and size." },
+        { icon: "package", title: "Packaging printing", text: "Branded mailer boxes, rigid gift boxes, folding cartons and paper bags." },
+        { icon: "gift", title: "Corporate gift branding", text: "Your logo on drinkware, bags, stationery and other giveaways." },
+      ],
+    },
+  },
+  {
+    id: "services-help",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "Not sure which method to choose?",
+      style: "plain",
+      html:
+        "<p>Tell us about your design, quantity and deadline, and we will recommend the best option for your budget. " +
+        "<a href=\"/contact\">Contact us</a> or send an enquiry from any product page.</p>",
+    },
+  },
+  orderCta,
+];
+
+const faqBlocks: BlockRow[] = [
+  {
+    id: "faq-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "Frequently Asked Questions",
+      style: "callout",
+      html: "<p>Quick answers to common questions. Can't find yours? <a href=\"/contact\">Contact us</a> and we'll be happy to help.</p>",
+    },
+  },
+  {
+    id: "faq-list",
+    type: "faq",
+    visible: true,
+    props: {
+      heading: "",
+      items: [
+        {
+          question: "What is the minimum order quantity?",
+          answer_html:
+            "<p>Most T-shirts and polo shirts start from <strong>20 pieces</strong>. Custom-made items start from " +
+            "<strong>50 pieces</strong>. The minimum for each product is shown on its page.</p>",
+        },
+        {
+          question: "How do I get a price?",
+          answer_html:
+            "<p>Open any product and use the <strong>Instant Price Quote</strong>: choose a quantity and logo option to see " +
+            "your price per piece. For more than 200 pieces, or for custom-made items, add the product to your " +
+            "<a href=\"/enquiry\">enquiry list</a> and we will send you a quote.</p>",
+        },
+        {
+          question: "Do your prices include GST?",
+          answer_html: "<p>Yes. Prices shown on our website include <strong>9% GST</strong>.</p>",
+        },
+        {
+          question: "How much is delivery?",
+          answer_html:
+            "<p>Delivery to 1 location in Singapore is <strong>S$30</strong>. It is not included in the product price. " +
+            "You can also collect your order from us; <a href=\"/contact\">contact us</a> to arrange a time.</p>",
+        },
+        {
+          question: "How long will my order take?",
+          answer_html:
+            "<p>Ready-stock items usually take about <strong>7–14 working days</strong> after you approve the artwork. " +
+            "Custom-made items take about <strong>3–4 weeks</strong>. Have a tight deadline? Tell us when you enquire.</p>",
+        },
+        {
+          question: "What file should I send for my logo?",
+          answer_html:
+            "<p>A <strong>high-resolution</strong> file works best: AI, PDF, SVG or a 300 dpi image. " +
+            "Only have a small picture? Send it anyway and we will advise you.</p>",
+        },
+        {
+          question: "Will I see my design before it is produced?",
+          answer_html: "<p>Yes. We send you a <strong>digital mock-up</strong> to approve before production starts.</p>",
+        },
+        {
+          question: "Can I see a sample first?",
+          answer_html: "<p>Yes. <a href=\"/contact\">Contact us</a> to arrange a sample viewing at our office.</p>",
+        },
+        {
+          question: "Where are you located?",
+          answer_html:
+            "<p>See our <a href=\"/contact\">Contact page</a> for our address, opening hours and map.</p>",
+        },
+      ],
+    },
+  },
+  orderCta,
+];
+
+/** PLACEHOLDER: no project photos yet. A photo gallery needs the image_text section (not built yet). */
+const recentProjectsBlocks: BlockRow[] = [
+  {
+    id: "projects-intro",
+    type: "rich_text",
+    visible: true,
+    props: {
+      heading: "Recent Projects",
+      style: "callout",
+      html:
+        "<p>A look at the kinds of <strong>custom merch and packaging</strong> we make for our customers. " +
+        "Photos of our recent work are coming soon.</p>",
+    },
+  },
+  {
+    id: "projects-types",
+    type: "features",
+    visible: true,
+    props: {
+      heading: "What we make",
+      intro: "",
+      items: [
+        { icon: "shirt", title: "Staff uniforms", text: "Embroidered polo shirts and T-shirts for teams and outlets." },
+        { icon: "star", title: "Event T-shirts", text: "Matching tees for company events, runs, school camps and launches." },
+        { icon: "gift", title: "Corporate gift sets", text: "Curated gifts in branded boxes for clients and staff." },
+        { icon: "package", title: "Product packaging", text: "Mailer boxes, premium gift boxes and paper bags with your brand." },
+        { icon: "sticker", title: "Stickers & labels", text: "Product labels, packaging seals and promotional stickers." },
+        { icon: "bag", title: "Tote bags", text: "Reusable printed bags for events, giveaways and retail." },
+      ],
+    },
+  },
+  orderCta,
+];
+
 export const samplePages: PageRow[] = [
   page(1, "home", "Home", true, homeBlocks),
   page(2, "contact", "Contact Us", true, [
@@ -320,11 +523,11 @@ export const samplePages: PageRow[] = [
       },
     },
   ]),
-  page(3, "about-us", "About Us", false),
-  page(4, "printing-services", "Printing Services", false),
+  page(3, "about-us", "About Us", false, aboutBlocks),
+  page(4, "printing-services", "Printing Services", false, printingServicesBlocks),
   page(5, "how-to-order", "How to Order", false, howToOrderBlocks),
-  page(6, "faqs", "FAQs", false),
-  page(7, "recent-projects", "Recent Projects", false),
+  page(6, "faqs", "FAQs", false, faqBlocks),
+  page(7, "recent-projects", "Recent Projects", false, recentProjectsBlocks),
   page(8, "products", "All Products", true, productsBlocks),
   page(9, "reviews", "Customer Reviews", false, reviewsBlocks),
 ];
