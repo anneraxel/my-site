@@ -24,7 +24,7 @@ export const sampleSiteSettings: SiteSettingsRow = {
     },
     fonts: { heading: "Avenir", body: "Avenir" },
     contact: {
-      email: "",
+      email: "admin@vmom.sg", // Rachelle, Dec 2026
       phone: "+65 8189 2992",
       whatsapp: "+65 8189 2992",
       // From VMOM's Google Business Profile (Dec 2026). Rachelle confirmed the phone/WhatsApp may be published (Dec 2026).
