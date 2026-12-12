@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
+import type { NavItem } from "@/lib/data/menus";
+import { ProductsDrawer } from "./products-drawer";
 import { ChatIcon, ChevronRightIcon, ClockIcon, CloseIcon, MailIcon, NavIcon, PhoneIcon, PinIcon } from "@/components/ui/icons";
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
   addressNote: string;
   mapHref: string | null;
   hasContact: boolean;
+  catalogue: NavItem[];
 }
 
 function ContactRow({
@@ -58,6 +61,8 @@ export function ContactDockClient(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const open = () => dialog.current?.showModal();
   const close = () => dialog.current?.close();
+  const drawer = useRef<HTMLDialogElement>(null);
+  const hasCatalogue = props.catalogue.some((g) => g.children.length > 0);
 
   const item = "flex min-w-20 flex-col items-center justify-center gap-0.5 px-4 py-2 text-xs font-bold hover:bg-white/10 focus-visible:bg-white/10";
 
@@ -67,10 +72,17 @@ export function ContactDockClient(props: Props) {
         aria-label="Quick links"
         className="fixed right-3 bottom-3 z-40 flex divide-x divide-white/20 overflow-hidden rounded-full bg-primary text-on-primary shadow-lg shadow-black/20 print:hidden sm:right-5 sm:bottom-5"
       >
-        <Link href="/products" className={item}>
-          <NavIcon icon="bag" className="size-5" aria-hidden />
-          Products
-        </Link>
+        {hasCatalogue ? (
+          <button type="button" onClick={() => drawer.current?.showModal()} aria-haspopup="dialog" className={item}>
+            <NavIcon icon="bag" className="size-5" aria-hidden />
+            Products
+          </button>
+        ) : (
+          <Link href="/products" className={item}>
+            <NavIcon icon="bag" className="size-5" aria-hidden />
+            Products
+          </Link>
+        )}
         {props.hasContact && (
           <button type="button" onClick={open} aria-haspopup="dialog" className={item}>
             <PhoneIcon className="size-5" aria-hidden />
@@ -78,6 +90,8 @@ export function ContactDockClient(props: Props) {
           </button>
         )}
       </nav>
+
+      {hasCatalogue && <ProductsDrawer ref={drawer} items={props.catalogue} onClose={() => drawer.current?.close()} />}
 
       {props.hasContact && (
         <dialog
