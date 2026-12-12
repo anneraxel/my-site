@@ -16,12 +16,14 @@ export function ImagePickerDialog({
   selectedIds,
   onPick,
   onClose,
+  title = "Choose a picture",
 }: {
   open: boolean;
   images: ImageData[];
   selectedIds: string[];
   onPick: (image: ImageData) => void;
   onClose: () => void;
+  title?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
@@ -48,7 +50,7 @@ export function ImagePickerDialog({
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-3 border-b border-line p-4">
           <h2 id="picker-title" className="font-heading text-lg font-bold">
-            Choose a picture
+            {title}
           </h2>
           <input
             type="search"

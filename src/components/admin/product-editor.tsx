@@ -68,6 +68,8 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const [pending, startTransition] = useTransition();
   const [dirty, setDirty] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  /** Which picture is being swapped for another one (keeps its place in the order). */
+  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Warn before leaving the page with unsaved changes.
@@ -295,7 +297,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
           <Card
             title="Pictures"
-            description="The first picture is the main one, shown on product cards. Drag-free: use the arrows to change the order."
+            description="The first picture is the main one, shown on product cards. Use the arrows to change the order, and Replace to swap a picture without changing its place."
           >
             {form.images.length === 0 ? (
               <p className="rounded-[var(--radius-control)] border border-dashed border-line p-6 text-center text-sm text-muted">
@@ -329,20 +331,29 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
                           className="mt-1 h-9 w-full rounded-[var(--radius-control)] border border-line px-2 text-xs font-normal"
                         />
                       </label>
-                      <div className="mt-2 flex gap-1 text-xs">
+                      <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
                         <SmallButton onClick={() => moveImage(i, -1)} disabled={i === 0} label={`Move picture ${i + 1} earlier`}>
                           ←
                         </SmallButton>
                         <SmallButton onClick={() => moveImage(i, 1)} disabled={i === form.images.length - 1} label={`Move picture ${i + 1} later`}>
                           →
                         </SmallButton>
-                        <button
-                          type="button"
-                          onClick={() => set("images", form.images.filter((_, j) => j !== i))}
-                          className="ml-auto rounded px-2 py-1 font-bold text-red-700 hover:bg-red-50"
-                        >
-                          Remove<span className="sr-only"> picture {i + 1}</span>
-                        </button>
+                        <span className="ml-auto flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setReplaceIndex(i)}
+                            className="rounded px-2 py-1 font-bold text-primary hover:bg-primary-soft"
+                          >
+                            Replace<span className="sr-only"> picture {i + 1}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => set("images", form.images.filter((_, j) => j !== i))}
+                            className="rounded px-2 py-1 font-bold text-red-700 hover:bg-red-50"
+                          >
+                            Remove<span className="sr-only"> picture {i + 1}</span>
+                          </button>
+                        </span>
                       </div>
                     </li>
                   );
@@ -359,6 +370,19 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
               selectedIds={form.images.map((i) => i.media_id)}
               onPick={(img) => set("images", [...form.images, { media_id: img.id, alt_text: "" }])}
               onClose={() => setPickerOpen(false)}
+            />
+            <ImagePickerDialog
+              open={replaceIndex !== null}
+              title={replaceIndex === 0 ? "Choose the new main picture" : `Choose the new picture ${(replaceIndex ?? 0) + 1}`}
+              images={choices.images}
+              selectedIds={form.images.map((i) => i.media_id)}
+              onPick={(img) => {
+                if (replaceIndex === null) return;
+                // Same place in the order; the description is cleared because it described the old picture.
+                set("images", form.images.map((x, j) => (j === replaceIndex ? { media_id: img.id, alt_text: "" } : x)));
+                setReplaceIndex(null);
+              }}
+              onClose={() => setReplaceIndex(null)}
             />
           </Card>
 
