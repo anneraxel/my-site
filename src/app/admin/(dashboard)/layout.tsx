@@ -1,0 +1,89 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { requireRole, roleAtLeast, ROLE_LABELS } from "@/lib/auth";
+import { ADMIN_NAV } from "@/lib/admin/nav";
+import { getBranding } from "@/lib/data/settings";
+import { signOut } from "@/lib/actions/admin-session";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { AdminIcon } from "@/components/admin/admin-icons";
+
+/** Signed-in admin area: sidebar, top bar, and the "not connected" notice. */
+export default function DashboardLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <Suspense fallback={<AdminLoading />}>
+      <DashboardFrame>{children}</DashboardFrame>
+    </Suspense>
+  );
+}
+
+async function DashboardFrame({ children }: { children: React.ReactNode }) {
+  const [session, { settings, logo }] = await Promise.all([requireRole("editor"), getBranding()]);
+
+  // Only the links this role may use.
+  const groups = ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => roleAtLeast(session.role, i.minRole)) })).filter(
+    (g) => g.items.length > 0,
+  );
+
+  const brand = (
+    <Link href="/admin" className="flex items-center gap-2 font-heading text-lg font-bold">
+      {logo ? (
+        <span className="rounded-[var(--radius-control)] bg-white px-2 py-1">
+          <Image src={logo.src} alt="" width={logo.width ?? 72} height={logo.height ?? 24} unoptimized={logo.isSvg} className="h-6 w-auto" />
+        </span>
+      ) : null}
+      <span>{logo ? "Admin" : `${settings.site_name} Admin`}</span>
+    </Link>
+  );
+
+  const topBar = (
+    <>
+      <p className="hidden rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-foreground sm:block">
+        Preview: changes are not saved yet (database connects in Phase 4)
+      </p>
+      <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hidden items-center gap-1.5 text-sm font-bold text-primary hover:underline sm:inline-flex"
+        >
+          View website <AdminIcon name="external" size={16} />
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+        <div className="text-right leading-tight">
+          <p className="text-sm font-bold text-foreground">{session.name}</p>
+          <p className="text-xs text-muted">{ROLE_LABELS[session.role]}</p>
+        </div>
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-sm font-bold text-foreground hover:border-primary hover:text-primary"
+          >
+            <AdminIcon name="logout" size={16} />
+            <span className="hidden sm:inline">Sign out</span>
+            <span className="sr-only sm:hidden">Sign out</span>
+          </button>
+        </form>
+      </div>
+    </>
+  );
+
+  return (
+    <AdminShell brand={brand} groups={groups} topBar={topBar}>
+      {children}
+    </AdminShell>
+  );
+}
+
+function AdminLoading() {
+  return (
+    <div className="flex min-h-screen bg-surface" aria-busy="true" aria-label="Loading">
+      <div className="hidden w-64 bg-primary lg:block" />
+      <div className="flex-1 space-y-4 p-8">
+        <div className="h-8 w-48 animate-pulse rounded bg-line" />
+        <div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-line" />
+      </div>
+    </div>
+  );
+}

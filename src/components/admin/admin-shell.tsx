@@ -1,0 +1,92 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { AdminNavGroup } from "@/lib/admin/nav";
+import { CloseIcon, MenuIcon } from "@/components/ui/icons";
+import { AdminSidebarNav } from "./admin-sidebar";
+
+/**
+ * Admin page frame: navy sidebar on large screens, a slide-in menu on
+ * phones and tablets, and a top bar.
+ */
+export function AdminShell({
+  brand,
+  groups,
+  topBar,
+  children,
+}: {
+  brand: ReactNode;
+  groups: AdminNavGroup[];
+  topBar: ReactNode;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    menuButton.current?.focus();
+  };
+
+  return (
+    <div className="flex min-h-screen bg-surface">
+      {/* Large screens: fixed sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-primary px-3 py-5 text-on-primary lg:flex">
+        <div className="mb-6 px-3">{brand}</div>
+        <AdminSidebarNav groups={groups} />
+      </aside>
+
+      {/* Phones and tablets: slide-in menu */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close menu" tabIndex={-1} onClick={close} />
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-primary px-3 py-5 text-on-primary shadow-xl">
+            <div className="mb-6 flex items-center justify-between px-3">
+              {brand}
+              <button
+                ref={closeButton}
+                type="button"
+                onClick={close}
+                className="rounded-full p-2 hover:bg-white/10"
+                aria-label="Close menu"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <AdminSidebarNav groups={groups} onNavigate={() => setOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-line bg-background px-4 sm:px-6">
+          <button
+            ref={menuButton}
+            type="button"
+            onClick={() => setOpen(true)}
+            className="-ml-2 rounded-full p-2 text-primary hover:bg-primary-soft lg:hidden"
+            aria-label="Open admin menu"
+            aria-expanded={open}
+          >
+            <MenuIcon />
+          </button>
+          {topBar}
+        </header>
+        <main id="admin-main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -4,9 +4,10 @@ import type { SVGProps } from "react";
  * Simple line icons (original, drawn on a 24px grid).
  * They take the current text colour, so they follow the brand tokens.
  */
-type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+export type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
-function Svg({ size = 20, children, ...props }: IconProps) {
+/** Shared 24px line-icon frame (also used by the admin icons). */
+export function Svg({ size = 20, children, ...props }: IconProps) {
   return (
     <svg
       width={size}
