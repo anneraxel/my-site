@@ -12,10 +12,14 @@ import {
   sampleMenuItems,
   sampleSiteSettings,
   sampleTags,
+  sampleRedirects,
+  sampleMenus,
 } from "./sample";
 import type { ContentStatus } from "@/lib/types";
 import type { ProductFormValues } from "@/lib/validation/product";
 import type { CategoryFormValues, CollectionFormValues } from "@/lib/validation/catalog";
+import { siteSettingsSchema, type SiteSettingsFormValues } from "@/lib/validation/settings";
+import type { MenuFormItem, MenuLinkType } from "@/lib/validation/menu";
 import { SECTION_TYPES, type PageFormValues, type SectionValue } from "@/lib/validation/page";
 import { priceTiersSchema } from "@/lib/pricing";
 import { matchesWordStarts, toWords } from "@/lib/search";
@@ -518,4 +522,80 @@ export async function getSectionChoices(): Promise<SectionChoices> {
     images,
     products: [...sampleProducts].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ id: p.id, name: p.name })),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Redirects                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface AdminRedirect {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: 301 | 302 | 307 | 308;
+}
+
+export async function getAdminRedirects(): Promise<AdminRedirect[]> {
+  return [...sampleRedirects]
+    .sort((a, b) => a.from_path.localeCompare(b.from_path))
+    .map((r) => ({ id: r.id, fromPath: r.from_path, toPath: r.to_path, statusCode: r.status_code }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Site settings                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Settings for the admin form (Phase 4: the draft if there is one, else the live settings). */
+export async function getAdminSettings(): Promise<SiteSettingsFormValues> {
+  return structuredClone(siteSettingsSchema.parse(sampleSiteSettings.data));
+}
+
+/* ------------------------------------------------------------------ */
+/* Menus                                                               */
+/* ------------------------------------------------------------------ */
+
+export interface AdminMenuListItem {
+  id: string;
+  key: string;
+  name: string;
+  items: number;
+}
+
+export async function getAdminMenus(): Promise<AdminMenuListItem[]> {
+  return sampleMenus.map((m) => ({ id: m.id, key: m.key, name: m.name, items: sampleMenuItems.filter((i) => i.menu_id === m.id).length }));
+}
+
+export async function getAdminMenu(key: string): Promise<{ id: string; key: string; name: string; items: MenuFormItem[] } | null> {
+  const menu = sampleMenus.find((m) => m.key === key);
+  if (!menu) return null;
+  const rows = sampleMenuItems.filter((i) => i.menu_id === menu.id).sort((a, b) => a.position - b.position);
+  const build = (parentId: string | null): MenuFormItem[] =>
+    rows
+      .filter((r) => r.parent_id === parentId)
+      .map((r) => ({
+        id: r.id,
+        label: r.label,
+        description: r.description ?? "",
+        link_type: r.link_type as MenuLinkType,
+        url: r.url ?? "",
+        page_id: r.page_id,
+        category_id: r.category_id,
+        tag_id: r.tag_id,
+        product_id: r.product_id,
+        image_id: r.image_id,
+        icon: r.icon ?? "",
+        open_in_new_tab: r.open_in_new_tab,
+        is_visible: r.is_visible,
+        children: build(r.id),
+      }));
+  return { id: menu.id, key: menu.key, name: menu.name, items: build(null) };
+}
+
+export interface MenuChoices extends SectionChoices {
+  pages: { id: string; title: string }[];
+}
+
+export async function getMenuChoices(): Promise<MenuChoices> {
+  const base = await getSectionChoices();
+  return { ...base, pages: samplePages.map((p) => ({ id: p.id, title: p.title })) };
 }

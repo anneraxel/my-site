@@ -18,3 +18,4 @@ export {
   sampleProductSpecs,
   sampleProductPriceOptions,
 } from "./products";
+export { sampleRedirects } from "./redirects";

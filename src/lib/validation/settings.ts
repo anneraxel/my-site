@@ -110,3 +110,62 @@ export const siteSettingsSchema = z.object({
 });
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Admin form: the same shape, but strict (wrong values are reported  */
+/* to the editor instead of silently replaced by defaults).           */
+/* ------------------------------------------------------------------ */
+
+const text = (max: number, label: string) => z.string().trim().max(max, `${label} is too long`);
+const formHex = z.string().trim().regex(/^#([0-9a-fA-F]{6})$/, "Use a 6-digit colour code such as #00417B");
+const formUrl = (label: string) =>
+  text(500, label).refine((v) => v === "" || /^https:\/\/\S+$/.test(v), "Use a full link starting with https://");
+const phone = (label: string) =>
+  text(40, label).refine((v) => v === "" || /^[\d\s+()-]+$/.test(v), "Use numbers only, e.g. +65 8189 2992");
+
+export const siteSettingsFormSchema = z.object({
+  site_name: z.string().trim().min(1, "Please enter the business name").max(80, "Business name is too long"),
+  tagline: text(160, "Tagline"),
+  logo_media_id: z.uuid().nullable(),
+  favicon_media_id: z.uuid().nullable(),
+  colors: z.object({ primary: formHex, secondary: formHex, accent: formHex, background: formHex, text: formHex }),
+  fonts: z.object({ heading: z.enum(FONT_CHOICES), body: z.enum(FONT_CHOICES) }),
+  contact: z.object({
+    email: text(254, "Email").refine((v) => v === "" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Please enter a valid email address"),
+    phone: phone("Phone"),
+    whatsapp: phone("WhatsApp number"),
+    address: text(500, "Address"),
+    hours: text(200, "Opening hours"),
+    map_url: formUrl("Map link"),
+  }),
+  social: z.object({
+    facebook: formUrl("Facebook link"),
+    instagram: formUrl("Instagram link"),
+    tiktok: formUrl("TikTok link"),
+    linkedin: formUrl("LinkedIn link"),
+    youtube: formUrl("YouTube link"),
+  }),
+  seo: z.object({
+    title_template: z
+      .string()
+      .trim()
+      .max(120, "Title pattern is too long")
+      .refine((v) => v.includes("%s"), "Must contain %s where the page title goes, e.g. %s | VMOM"),
+    default_description: text(320, "Google description"),
+    og_image_media_id: z.uuid().nullable(),
+  }),
+  product_page: z.object({
+    image_note: text(600, "Note"),
+    info_note: text(600, "Note"),
+    delivery_note: text(300, "Delivery note"),
+    lead_time_note: text(600, "Lead time note"),
+  }),
+  tax: z.object({
+    enabled: z.boolean(),
+    label: z.string().trim().min(1, "Please enter a name, e.g. GST").max(20, "Name is too long"),
+    rate: z.number({ message: "Enter a number" }).min(0, "Cannot be below 0").max(50, "Cannot be above 50"),
+  }),
+  currency: z.string().trim().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code such as SGD"),
+});
+
+export type SiteSettingsFormValues = z.input<typeof siteSettingsFormSchema>;
