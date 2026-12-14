@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
       ? [{ protocol: "https", hostname: supabaseUrl.hostname, pathname: "/storage/v1/object/public/media/**" }]
       : [],
   },
+  experimental: {
+    // The picture optimiser downloads each photo from Supabase before resizing it.
+    // The default 7-second wait was too short when many pictures load at once
+    // (e.g. right after a restart), which left blank thumbnails.
+    imgOptTimeoutInSeconds: 20,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
