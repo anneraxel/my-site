@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -77,6 +77,14 @@ export function CatalogSortableList({
   const [rows, setRows] = useState(initialRows);
   const [ordering, setOrdering] = useState(false);
   const { result, setResult, busy, run } = useAdminAction();
+  // Which main category's subcategories the second box shows.
+  const [openId, setOpenId] = useState<string | null>(() => (initialRows.find((r) => (r.children ?? []).length > 0) ?? initialRows[0])?.id ?? null);
+  const openRow = rows.find((r) => r.id === openId) ?? rows[0];
+  const subBox = useRef<HTMLDivElement>(null);
+  const showGroup = (id: string) => {
+    setOpenId(id);
+    requestAnimationFrame(() => subBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   const changedLists = (): { parent_id: string | null; ids: string[] }[] => {
     const lists: { parent_id: string | null; ids: string[] }[] = [];
@@ -163,51 +171,125 @@ export function CatalogSortableList({
 
       {rows.length === 0 ? (
         <p className="rounded-[var(--radius-card)] border border-dashed border-line bg-background px-4 py-8 text-center text-sm text-muted">{emptyText}</p>
+      ) : kind === "collection" ? (
+        <Panel ordering={ordering}>
+          <SortableList ids={rows.map((r) => r.id)} enabled={ordering} onMove={(from, to) => setRows((list) => arrayMove(list, from, to))} className={listClass}>
+            {rows.map((row) => (
+              <SortableItem key={row.id} id={row.id} enabled={ordering} label={row.name}>
+                {(handle) => <Row row={row} kind={kind} sub={false} handle={handle} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
+              </SortableItem>
+            ))}
+          </SortableList>
+        </Panel>
       ) : (
-        <div className={`${adminPanel} p-4 ${ordering ? "ring-2 ring-primary" : ""}`}>
-        <div className="flex items-center gap-3 bg-primary py-2.5 pr-4 pl-4 text-sm font-bold text-on-primary" aria-hidden="true">
-          <span className="flex-1">Name</span>
-          {!ordering && (
-            <span className="flex gap-1">
-              <span className="w-28">On website</span>
-              <span className="w-20 text-center">Action</span>
-            </span>
-          )}
-        </div>
-        <SortableList
-          ids={rows.map((r) => r.id)}
-          enabled={ordering}
-          onMove={(from, to) => setRows((list) => arrayMove(list, from, to))}
-          className="divide-y divide-line border border-t-0 border-line"
-        >
-          {rows.map((row) => (
-            <SortableItem key={row.id} id={row.id} enabled={ordering} label={row.name}>
-              {(handle) => (
-                <>
-                  <Row row={row} kind={kind} sub={false} handle={handle} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />
-                  {row.children && row.children.length > 0 && (
-                    <SortableList
-                      ids={row.children.map((c) => c.id)}
-                      enabled={ordering}
-                      onMove={(from, to) =>
-                        setRows((list) => list.map((r) => (r.id === row.id && r.children ? { ...r, children: arrayMove(r.children, from, to) } : r)))
+        <>
+          {/* Box 1: main categories only */}
+          <Panel ordering={ordering} title={`Main categories (${rows.length})`}>
+            <SortableList ids={rows.map((r) => r.id)} enabled={ordering} onMove={(from, to) => setRows((list) => arrayMove(list, from, to))} className={listClass}>
+              {rows.map((row) => (
+                <SortableItem key={row.id} id={row.id} enabled={ordering} label={row.name}>
+                  {(handle) => (
+                    <Row
+                      row={row}
+                      kind={kind}
+                      sub={false}
+                      handle={handle}
+                      ordering={ordering}
+                      canDelete={canDelete}
+                      deleteNote={deleteNote}
+                      extra={
+                        <button
+                          type="button"
+                          onClick={() => showGroup(row.id)}
+                          className={`mt-1 inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 text-xs font-bold ${
+                            openRow?.id === row.id ? "border-primary bg-primary text-on-primary" : "border-line text-primary hover:border-primary"
+                          }`}
+                          aria-controls="subcategories-box"
+                        >
+                          Subcategories ({row.children?.length ?? 0})
+                        </button>
                       }
-                    >
-                      {row.children.map((child) => (
-                        <SortableItem key={child.id} id={child.id} enabled={ordering} label={child.name} className="border-t border-line">
-                          {(h) => <Row row={child} kind={kind} sub handle={h} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
-                        </SortableItem>
-                      ))}
-                    </SortableList>
+                    />
                   )}
-                </>
-              )}
-            </SortableItem>
-          ))}
-        </SortableList>
-        </div>
+                </SortableItem>
+              ))}
+            </SortableList>
+          </Panel>
+
+          {/* Box 2: the subcategories of one main category at a time */}
+          {openRow && (
+            <div ref={subBox} id="subcategories-box" className="scroll-mt-32">
+              <Panel
+                ordering={ordering}
+                title={`Subcategories of ${openRow.name} (${openRow.children?.length ?? 0})`}
+                tabs={
+                  <div role="tablist" aria-label="Main category" className="-mx-1 mb-3 flex gap-1 overflow-x-auto px-1 pb-1">
+                    {rows.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={openRow.id === r.id}
+                        onClick={() => setOpenId(r.id)}
+                        className={`shrink-0 rounded-[4px] border px-3 py-1.5 text-sm font-bold whitespace-nowrap ${
+                          openRow.id === r.id ? "border-primary bg-primary text-on-primary" : "border-line bg-background text-primary hover:border-primary"
+                        }`}
+                      >
+                        {r.name} <span className="font-normal opacity-80">({r.children?.length ?? 0})</span>
+                      </button>
+                    ))}
+                  </div>
+                }
+              >
+                {(openRow.children ?? []).length === 0 ? (
+                  <p className="border border-t-0 border-line px-4 py-8 text-center text-sm text-muted">
+                    {openRow.name} has no subcategories yet. Click “Add category” and choose {openRow.name} as its main category.
+                  </p>
+                ) : (
+                  <SortableList
+                    key={openRow.id}
+                    ids={(openRow.children ?? []).map((c) => c.id)}
+                    enabled={ordering}
+                    onMove={(from, to) =>
+                      setRows((list) => list.map((r) => (r.id === openRow.id && r.children ? { ...r, children: arrayMove(r.children, from, to) } : r)))
+                    }
+                    className={listClass}
+                  >
+                    {(openRow.children ?? []).map((child) => (
+                      <SortableItem key={child.id} id={child.id} enabled={ordering} label={child.name}>
+                        {(h) => <Row row={child} kind={kind} sub={false} handle={h} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
+                      </SortableItem>
+                    ))}
+                  </SortableList>
+                )}
+              </Panel>
+            </div>
+          )}
+        </>
       )}
     </div>
+  );
+}
+
+const listClass = "divide-y divide-line border border-t-0 border-line";
+
+/** White box with an optional title and tabs, and the blue "Name | On website | Action" header row. */
+function Panel({ ordering, title, tabs, children }: { ordering: boolean; title?: string; tabs?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={`${adminPanel} p-4 ${ordering ? "ring-2 ring-primary" : ""}`} aria-label={title}>
+      {title && <h2 className="mb-3 font-heading text-lg font-light text-primary">{title}</h2>}
+      {tabs}
+      <div className="flex items-center gap-3 bg-primary py-2.5 pr-4 pl-4 text-sm font-bold text-on-primary" aria-hidden="true">
+        <span className="flex-1">Name</span>
+        {!ordering && (
+          <span className="flex gap-1">
+            <span className="w-28">On website</span>
+            <span className="w-20 text-center">Action</span>
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -310,6 +392,7 @@ function Row({
   ordering,
   canDelete,
   deleteNote,
+  extra,
 }: {
   row: SortableRow;
   kind: Kind;
@@ -318,6 +401,8 @@ function Row({
   ordering: boolean;
   canDelete: boolean;
   deleteNote: string;
+  /** Shown under the name, e.g. the "Subcategories (5)" button. */
+  extra?: ReactNode;
 }) {
   const a = ACTIONS[kind];
   const { result, busy, pending, run } = useAdminAction();
@@ -355,6 +440,7 @@ function Row({
           {row.meta}
           {!visible && <span className="ml-2 rounded-full bg-surface px-1.5 font-bold">Hidden</span>}
         </p>
+        {!ordering && extra}
       </div>
       {!ordering && (
         <div className="flex flex-col items-end gap-2">

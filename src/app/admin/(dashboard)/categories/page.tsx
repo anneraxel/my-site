@@ -10,7 +10,7 @@ function toRow(c: AdminCategoryItem): SortableRow {
   return {
     id: c.id,
     name: c.name,
-    meta: `/category/${c.slug} · ${c.products} ${c.products === 1 ? "product" : "products"}${c.children.length > 0 ? ` · ${c.children.length} subcategories` : ""}`,
+    meta: `/category/${c.slug} · ${c.products} ${c.products === 1 ? "product" : "products"}`,
     isVisible: c.isVisible,
     image: c.image,
     children: c.children.map(toRow),
