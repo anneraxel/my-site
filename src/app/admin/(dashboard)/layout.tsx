@@ -39,7 +39,7 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
 
   const topBar = (
     <>
-      <p className="hidden rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-foreground sm:block">
+      <p className="hidden rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-on-primary md:block">
         {/* PHASE 4 IN PROGRESS: remove once every admin screen reads and saves to Supabase. */}
         Being connected: products and picture uploads save for real; other screens don&apos;t save yet
       </p>
@@ -48,19 +48,27 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden items-center gap-1.5 text-sm font-bold text-primary hover:underline sm:inline-flex"
+          className="hidden items-center gap-1.5 text-sm font-bold text-on-primary hover:underline sm:inline-flex"
         >
           View website <AdminIcon name="external" size={16} />
           <span className="sr-only">(opens in a new tab)</span>
         </a>
-        <div className="text-right leading-tight">
-          <p className="text-sm font-bold text-foreground">{session.name}</p>
-          <p className="text-xs text-muted">{ROLE_LABELS[session.role]}</p>
+        <div className="flex items-center gap-2 text-right leading-tight sm:border-l sm:border-white/25 sm:pl-4">
+          <div>
+            <p className="text-sm">
+              <span className="hidden opacity-80 sm:inline">Welcome, </span>
+              <span className="font-bold">{session.name}</span>
+            </p>
+            <p className="text-xs opacity-80">{ROLE_LABELS[session.role]}</p>
+          </div>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15" aria-hidden="true">
+            <AdminIcon name="user" size={18} />
+          </span>
         </div>
         <form action={signOut}>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-sm font-bold text-foreground hover:border-primary hover:text-primary"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/40 px-3 py-2 text-sm font-bold text-on-primary hover:bg-white/10"
           >
             <AdminIcon name="logout" size={16} />
             <span className="hidden sm:inline">Sign out</span>
@@ -84,9 +92,12 @@ function AdminLoading() {
       <div className="hidden w-64 border-r border-line bg-background lg:block">
         <div className="h-16 bg-primary" />
       </div>
-      <div className="flex-1 space-y-4 p-8">
+      <div className="flex-1">
+        <div className="h-16 bg-primary" />
+        <div className="space-y-4 p-8">
         <div className="h-8 w-48 animate-pulse rounded bg-line" />
         <div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-line" />
+        </div>
       </div>
     </div>
   );

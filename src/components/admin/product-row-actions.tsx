@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { deleteProduct, duplicateProduct, type ProductActionResult } from "@/lib/actions/products";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
+import { AdminIcon } from "./admin-icons";
+import { adminIconButton } from "./admin-table";
 
 /** Edit / Duplicate / Delete for one product in the admin list. */
 export function ProductRowActions({ id, name, canDelete }: { id: string; name: string; canDelete: boolean }) {
@@ -24,26 +26,33 @@ export function ProductRowActions({ id, name, canDelete }: { id: string; name: s
     });
   };
 
-  const linkClass = "rounded-full px-3 py-1.5 text-sm font-bold hover:bg-primary-soft disabled:opacity-50";
-
   return (
     <div className="flex flex-col items-end gap-2">
-      <div className="flex flex-wrap justify-end gap-1">
-        <Link href={`/admin/products/${id}`} className={`${linkClass} text-primary`}>
-          Edit<span className="sr-only"> {name}</span>
+      <div className="flex justify-end gap-1">
+        <Link href={`/admin/products/${id}`} className={adminIconButton} title="Edit">
+          <AdminIcon name="pencil" size={16} />
+          <span className="sr-only">Edit {name}</span>
         </Link>
-        <button type="button" className={`${linkClass} text-primary`} onClick={() => run("duplicate")} disabled={pending}>
-          {busy === "duplicate" ? "Duplicating…" : "Duplicate"}
-          <span className="sr-only"> {name}</span>
+        <button
+          type="button"
+          className={`${adminIconButton} ${busy === "duplicate" ? "animate-pulse" : ""}`}
+          onClick={() => run("duplicate")}
+          disabled={pending}
+          title={busy === "duplicate" ? "Making a copy…" : "Make a copy"}
+        >
+          <AdminIcon name="copy" size={16} />
+          <span className="sr-only">{busy === "duplicate" ? `Making a copy of ${name}…` : `Make a copy of ${name}`}</span>
         </button>
         {canDelete && (
           <button
             type="button"
-            className={`${linkClass} text-red-700 hover:bg-red-50`}
+            className={`${adminIconButton} hover:border-red-600 hover:text-red-600`}
             onClick={() => setConfirming(true)}
             disabled={pending}
+            title="Delete"
           >
-            Delete<span className="sr-only"> {name}</span>
+            <AdminIcon name="trash" size={16} />
+            <span className="sr-only">Delete {name}</span>
           </button>
         )}
       </div>

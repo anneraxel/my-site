@@ -28,6 +28,8 @@ import {
 import { buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
+import { AdminIcon } from "./admin-icons";
+import { adminIconButton } from "./admin-table";
 import { useAdminAction } from "./form-fields";
 
 export interface SortableRow {
@@ -348,23 +350,33 @@ function Row({
               className="group mr-2 flex items-center gap-2 text-xs font-bold text-muted disabled:opacity-60"
             >
               <span
-                className={`relative h-6 w-11 rounded-full transition-colors ${visible ? "bg-emerald-500" : "bg-line"} ${busy === "visible" ? "animate-pulse" : ""}`}
+                className={`relative h-6 w-12 rounded-full text-white transition-colors ${visible ? "bg-emerald-500" : "bg-red-500"} ${busy === "visible" ? "animate-pulse" : ""}`}
               >
-                <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${visible ? "translate-x-5" : ""}`} />
+                <AdminIcon
+                  name={visible ? "check" : "cross"}
+                  size={14}
+                  strokeWidth={3}
+                  className={`absolute top-[5px] ${visible ? "left-1.5" : "right-1.5"}`}
+                  aria-hidden="true"
+                />
+                <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${visible ? "translate-x-6" : ""}`} />
               </span>
               <span className="w-6 text-left">{visible ? "On" : "Off"}</span>
             </button>
-            <Link href={`${a.base}/${row.id}`} className="rounded-full px-2.5 py-1 text-sm font-bold text-primary hover:bg-primary-soft">
-              Edit<span className="sr-only"> {row.name}</span>
+            <Link href={`${a.base}/${row.id}`} className={adminIconButton} title="Edit">
+              <AdminIcon name="pencil" size={16} />
+              <span className="sr-only">Edit {row.name}</span>
             </Link>
             {canDelete && (
               <button
                 type="button"
-                className="rounded-full px-2.5 py-1 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-30"
+                className={`${adminIconButton} hover:border-red-600 hover:text-red-600`}
                 disabled={pending}
                 onClick={() => setConfirming(true)}
+                title="Delete"
               >
-                Delete<span className="sr-only"> {row.name}</span>
+                <AdminIcon name="trash" size={16} />
+                <span className="sr-only">Delete {row.name}</span>
               </button>
             )}
           </div>

@@ -25,7 +25,7 @@ export default async function DashboardPage(props: PageProps<"/admin">) {
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
-        <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">Welcome, {session.name}</h1>
+        <h1 className="font-heading text-2xl font-light text-primary sm:text-3xl">Welcome, {session.name}</h1>
         <p className="mt-1 text-muted">Manage your products, pages and website settings here.</p>
       </div>
 

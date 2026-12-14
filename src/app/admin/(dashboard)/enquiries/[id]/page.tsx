@@ -8,6 +8,7 @@ import { telHref, whatsappHref } from "@/lib/contact-links";
 import { formatDateTime } from "@/lib/format";
 import { idSchema } from "@/lib/validation/catalog";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { adminTable } from "@/components/admin/admin-table";
 import { Card } from "@/components/admin/form-fields";
 import { EnquiryEditor } from "@/components/admin/enquiry-editor";
 import { EnquiryStatusBadge } from "@/components/admin/enquiry-status-badge";
@@ -69,18 +70,18 @@ async function Enquiry({ params }: Pick<PageProps<"/admin/enquiries/[id]">, "par
               <p className="text-sm text-muted">No products: this was a general question or quote request.</p>
             ) : (
               <div className="relative overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs uppercase text-muted">
-                    <tr>
-                      <th className="py-2 pr-4">Product</th>
-                      <th className="py-2 pr-4 text-right">Quantity</th>
-                      <th className="py-2">Notes</th>
+                <table className={adminTable.table}>
+                  <thead>
+                    <tr className={adminTable.headRow}>
+                      <th scope="col" className={adminTable.th}>Product</th>
+                      <th scope="col" className={`${adminTable.th} text-right`}>Quantity</th>
+                      <th scope="col" className={adminTable.th}>Notes</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody>
                     {enquiry.items.map((i) => (
-                      <tr key={i.id}>
-                        <td className="py-2 pr-4 font-bold text-foreground">
+                      <tr key={i.id} className={adminTable.row}>
+                        <td className={`${adminTable.td} font-bold text-foreground`}>
                           {i.productId ? (
                             <Link href={`/admin/products/${i.productId}`} className={link}>
                               {i.productName}
@@ -89,8 +90,8 @@ async function Enquiry({ params }: Pick<PageProps<"/admin/enquiries/[id]">, "par
                             i.productName
                           )}
                         </td>
-                        <td className="py-2 pr-4 text-right">{i.quantity.toLocaleString("en-SG")}</td>
-                        <td className="py-2 text-muted">{i.notes ?? ""}</td>
+                        <td className={`${adminTable.td} text-right`}>{i.quantity.toLocaleString("en-SG")}</td>
+                        <td className={`${adminTable.td} text-muted`}>{i.notes ?? ""}</td>
                       </tr>
                     ))}
                   </tbody>

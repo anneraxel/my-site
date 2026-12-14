@@ -4,10 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AdminNavGroup, AdminShortcut } from "@/lib/admin/nav";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { AdminSidebarNav } from "./admin-sidebar";
+import { AdminBreadcrumb } from "./admin-breadcrumb";
 
 /**
  * Admin page frame: white sidebar with a blue header on large screens, a
- * slide-in menu on phones and tablets, and a top bar.
+ * slide-in menu on phones and tablets, a blue top bar and a breadcrumb strip.
  */
 export function AdminShell({
   brand,
@@ -72,12 +73,12 @@ export function AdminShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-line bg-background px-4 sm:px-6">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 bg-primary px-4 text-on-primary shadow-sm sm:px-6">
           <button
             ref={menuButton}
             type="button"
             onClick={() => setOpen(true)}
-            className="-ml-2 rounded-full p-2 text-primary hover:bg-primary-soft lg:hidden"
+            className="-ml-2 rounded-full p-2 hover:bg-white/10 lg:hidden"
             aria-label="Open admin menu"
             aria-expanded={open}
           >
@@ -85,6 +86,7 @@ export function AdminShell({
           </button>
           {topBar}
         </header>
+        <AdminBreadcrumb />
         <main id="admin-main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>

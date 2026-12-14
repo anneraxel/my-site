@@ -1,6 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { buttonClasses } from "@/components/ui/button";
+import { adminTitle } from "./admin-table";
+
+/** Coloured "Add …" button at the top right of admin list pages. */
+export const adminAddButton =
+  "inline-flex h-10 items-center gap-1.5 rounded-[4px] bg-emerald-500 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-600";
 
 /** Title, one-line explanation and an optional "Add" button for admin list pages. */
 export function AdminPageHeader({
@@ -25,11 +29,11 @@ export function AdminPageHeader({
       )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">{title}</h1>
+          <h1 className={adminTitle}>{title}</h1>
           {description && <p className="mt-1 text-muted">{description}</p>}
         </div>
         {addHref && (
-          <Link href={addHref} className={buttonClasses("primary", "md")}>
+          <Link href={addHref} className={adminAddButton}>
             + {addLabel}
           </Link>
         )}

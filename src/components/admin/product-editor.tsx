@@ -217,7 +217,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
         </Link>
       </div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
+        <h1 className="font-heading text-2xl font-light text-primary sm:text-3xl">
           {isNew ? "Add product" : form.name || "Untitled product"}
         </h1>
         {!isNew && <StatusBadge status={product.status} />}

@@ -12,6 +12,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { ProductRowActions } from "@/components/admin/product-row-actions";
 import { AdminIcon } from "@/components/admin/admin-icons";
+import { AdminPageHeader } from "@/components/admin/page-header";
+import { adminTable } from "@/components/admin/admin-table";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -26,15 +28,12 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
   await requireRole("editor");
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">Products</h1>
-          <p className="mt-1 text-muted">Add, edit and publish the products on your website.</p>
-        </div>
-        <Link href="/admin/products/new" className={buttonClasses("primary", "md")}>
-          + Add product
-        </Link>
-      </div>
+      <AdminPageHeader
+        title="Products"
+        description="Add, edit and publish the products on your website."
+        addHref="/admin/products/new"
+        addLabel="Add product"
+      />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" aria-label="Loading products" />}>
         <ProductTable searchParams={props.searchParams} />
       </Suspense>
@@ -103,7 +102,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
         )}
       </Form>
 
-      <p className="px-4 pt-3 text-sm text-muted" aria-live="polite">
+      <p className="px-4 pt-4 text-sm text-muted" aria-live="polite">
         {products.length} {products.length === 1 ? "product" : "products"}
         {filtering ? " found" : ""}
       </p>
@@ -119,31 +118,31 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-sm">
+        <div className="overflow-x-auto p-4 pt-3">
+          <table className={`${adminTable.table} min-w-[44rem]`}>
             <thead>
-              <tr className="border-b border-line text-left text-xs font-bold tracking-wide text-muted uppercase">
-                <th scope="col" className="px-4 py-3">
+              <tr className={adminTable.headRow}>
+                <th scope="col" className={adminTable.th}>
                   Product
                 </th>
-                <th scope="col" className="px-4 py-3">
+                <th scope="col" className={adminTable.th}>
                   Category
                 </th>
-                <th scope="col" className="px-4 py-3">
+                <th scope="col" className={adminTable.th}>
                   Price from
                 </th>
-                <th scope="col" className="px-4 py-3">
+                <th scope="col" className={adminTable.th}>
                   Status
                 </th>
-                <th scope="col" className="px-4 py-3 text-right">
-                  <span className="sr-only">Actions</span>
+                <th scope="col" className={`${adminTable.th} w-px text-center`}>
+                  Action
                 </th>
               </tr>
             </thead>
             <tbody>
               {products.map((p) => (
-                <tr key={p.id} className="border-b border-line align-middle last:border-0 hover:bg-surface/60">
-                  <td className="px-4 py-3">
+                <tr key={p.id} className={adminTable.row}>
+                  <td className={adminTable.td}>
                     <div className="flex items-center gap-3">
                       <div className="relative size-12 shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface">
                         {p.cover && (
@@ -161,14 +160,14 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-foreground">{p.category || <span className="text-muted">None</span>}</td>
-                  <td className="px-4 py-3 text-foreground">
+                  <td className={`${adminTable.td} text-foreground`}>{p.category || <span className="text-muted">None</span>}</td>
+                  <td className={`${adminTable.td} text-foreground`}>
                     {p.priceFrom != null ? formatPrice(p.priceFrom, settings.currency) : <span className="text-muted">Request a quote</span>}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={adminTable.td}>
                     <StatusBadge status={p.status} />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={adminTable.td}>
                     <ProductRowActions id={p.id} name={p.name} canDelete={canDelete} />
                   </td>
                 </tr>
