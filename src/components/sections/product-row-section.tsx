@@ -1,12 +1,9 @@
-import Link from "next/link";
 import type { z } from "zod";
 import type { productRowProps } from "@/lib/validation/blocks";
 import { searchProducts } from "@/lib/data/products";
 import { getCollectionLink } from "@/lib/data/catalog";
 import { getSiteSettings } from "@/lib/data/settings";
-import { SectionCard } from "@/components/ui/section-card";
-import { ArrowRightIcon } from "@/components/ui/icons";
-import { ProductCard } from "@/components/site/product-card";
+import { ProductRow } from "@/components/site/product-row";
 
 /**
  * product_row section: a heading with product count, a "See more" link
@@ -37,29 +34,12 @@ export async function ProductRowSection({ props }: { props: z.infer<typeof produ
   const heading = props.heading || source?.name || "";
 
   return (
-    <SectionCard>
-      <div className="mb-5 flex items-center justify-between gap-4 sm:justify-center sm:relative">
-        <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
-          {heading}
-          {props.show_count && <span className="ml-2 font-bold text-primary">({total})</span>}
-        </h2>
-        {source && props.see_more_label && (
-          <Link
-            href={source.href}
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary hover:underline sm:absolute sm:right-0"
-          >
-            {props.see_more_label}
-            <ArrowRightIcon size={14} />
-          </Link>
-        )}
-      </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-        {items.map((product) => (
-          <li key={product.id}>
-            <ProductCard product={product} currency={settings.currency} />
-          </li>
-        ))}
-      </ul>
-    </SectionCard>
+    <ProductRow
+      heading={heading}
+      count={props.show_count ? total : undefined}
+      seeMore={source && props.see_more_label ? { href: source.href, label: props.see_more_label } : null}
+      products={items}
+      currency={settings.currency}
+    />
   );
 }
