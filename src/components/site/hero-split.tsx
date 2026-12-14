@@ -166,7 +166,7 @@ export function HeroSplit({
             })}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:justify-between">
+          <div className="mt-4 flex flex-col items-center gap-2">
             {slides.length > 1 && (
               <div className="flex items-center gap-2">
                 {rotates && <RotatePauseButton paused={paused} onClick={togglePause} className="-ml-1.5" />}
@@ -185,12 +185,12 @@ export function HeroSplit({
             {/* Every caption sits in the same spot, so the area is always as
                 tall as the longest one and the banner never changes height. */}
             {slides.some((slide) => slide.caption || slide.captionText) && (
-              <div aria-live={rotates && !paused ? "off" : "polite"} className="grid min-w-0 flex-1 text-sm text-muted">
+              <div aria-live={rotates && !paused ? "off" : "polite"} className="grid w-full text-sm text-muted">
                 {slides.map((slide, i) => (
                   <p
                     key={i}
                     aria-hidden={i !== current}
-                    className={`[grid-area:1/1] text-center lg:text-right ${i === current ? "" : "invisible"}`}
+                    className={`[grid-area:1/1] text-center ${i === current ? "" : "invisible"}`}
                   >
                     {slide.caption && <strong className="text-foreground">{slide.caption}</strong>}
                     {slide.caption && slide.captionText && " · "}
