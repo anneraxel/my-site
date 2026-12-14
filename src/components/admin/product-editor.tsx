@@ -22,6 +22,7 @@ import { AdminIcon, type AdminIconName } from "./admin-icons";
 import { adminIconButton } from "./admin-table";
 import { ActionMessage, toneFor } from "./action-message";
 import { RichTextEditor } from "./rich-text-editor";
+import { SpecRows } from "./spec-rows";
 import { ImagePickerDialog, useWithUploaded } from "./image-picker";
 import { PriceMatrixEditor, fromMatrix, toMatrix, type PriceMatrix } from "./price-matrix";
 
@@ -190,19 +191,6 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   };
 
   /* ---- details (specs) ---- */
-  const setSpec = (i: number, patch: Partial<{ label: string; value: string }>) =>
-    set(
-      "specs",
-      form.specs.map((s, j) => (j === i ? { ...s, ...patch } : s)),
-    );
-  const moveSpec = (i: number, dir: -1 | 1) => {
-    const to = i + dir;
-    if (to < 0 || to >= form.specs.length) return;
-    const next = [...form.specs];
-    [next[i], next[to]] = [next[to], next[i]];
-    set("specs", next);
-  };
-
   const input = (name: keyof FormState) =>
     `mt-1 h-10 w-full rounded-[var(--radius-control)] border bg-background px-3 text-sm font-normal ${
       errors[name as string] ? "border-red-600" : "border-line"
@@ -374,57 +362,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           </div>
           <div role="tabpanel" id={`tab-description`} aria-labelledby={`tab-description-button`} hidden={tab !== "description"} className="space-y-6">
             <Card title="Product details" description="The table on the product page, e.g. Colours, Sizes, Material.">
-              {form.specs.length > 0 && (
-                <ul className="space-y-2">
-                  {form.specs.map((s, i) => (
-                    <li key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2">
-                      <div>
-                        <input
-                          value={s.label}
-                          onChange={(e) => setSpec(i, { label: e.target.value })}
-                          placeholder="e.g. Material"
-                          aria-label={`Detail ${i + 1} name`}
-                          className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.label`] ? "border-red-600" : "border-line"}`}
-                        />
-                        {errorText(`specs.${i}.label`)}
-                      </div>
-                      <div>
-                        <input
-                          value={s.value}
-                          onChange={(e) => setSpec(i, { value: e.target.value })}
-                          placeholder="e.g. 100% cotton"
-                          aria-label={`Detail ${i + 1} value`}
-                          className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.value`] ? "border-red-600" : "border-line"}`}
-                        />
-                        {errorText(`specs.${i}.value`)}
-                      </div>
-                      <div className="flex gap-0.5 text-xs">
-                        <SmallButton onClick={() => moveSpec(i, -1)} disabled={i === 0} label={`Move detail ${i + 1} up`}>
-                          ↑
-                        </SmallButton>
-                        <SmallButton onClick={() => moveSpec(i, 1)} disabled={i === form.specs.length - 1} label={`Move detail ${i + 1} down`}>
-                          ↓
-                        </SmallButton>
-                        <button
-                          type="button"
-                          onClick={() => set("specs", form.specs.filter((_, j) => j !== i))}
-                          className="rounded px-2 py-1 text-lg leading-none text-muted hover:text-red-700"
-                          aria-label={`Remove detail ${i + 1}`}
-                        >
-                          ×
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                type="button"
-                onClick={() => set("specs", [...form.specs, { label: "", value: "" }])}
-                className="text-sm font-bold text-primary hover:underline"
-              >
-                + Add detail
-              </button>
+              <SpecRows specs={form.specs} errors={errors} onChange={(specs) => set("specs", specs)} />
             </Card>
 
             <section className="rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
