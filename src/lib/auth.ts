@@ -1,19 +1,16 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cache } from "react";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createServerDb } from "@/lib/supabase/server";
+import { appRoleSchema, roleAtLeast, type AppRole } from "./auth-roles";
 
 /**
  * Who is signed in to the admin, and what they may do.
  *
- * PHASE 3 PLACEHOLDER: there is no real login yet. On Rachelle's computer
- * (`npm run dev`) she can "sign in" as a sample Owner, Admin or Editor to try
- * the admin screens; the choice is kept in a cookie. On the public website
- * the admin is switched off entirely (see ADMIN_PREVIEW_ENABLED).
- * PHASE 4: replace getSession() with Supabase Auth + the profiles table.
- * Callers do not change.
+ * Sign-in is Supabase Auth (email + password). The role and the on/off
+ * switch come from public.profiles, which only an owner can change.
  */
-
-import { appRoleSchema, roleAtLeast, type AppRole } from "./auth-roles";
 
 export { APP_ROLES, appRoleSchema, ROLE_LABELS, roleAtLeast, type AppRole } from "./auth-roles";
 
@@ -24,29 +21,31 @@ export interface Session {
   role: AppRole;
 }
 
-/**
- * The admin only works while developing locally until Phase 4 adds real
- * sign-in. On Vercel (a production build) every /admin page is "not found".
- */
-export const ADMIN_PREVIEW_ENABLED = process.env.NODE_ENV === "development";
+/** The profile behind a verified login, or null if there is none or it is switched off. */
+export async function sessionFor(db: SupabaseClient): Promise<Session | null> {
+  const { data } = await db.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return null;
 
-export const PREVIEW_ROLE_COOKIE = "vmom_admin_preview_role";
-
-/** PLACEHOLDER sample accounts for the local preview. */
-const PREVIEW_USERS: Record<AppRole, Omit<Session, "role">> = {
-  owner: { userId: "preview-owner", email: "owner@example.com", name: "Sample Owner" },
-  admin: { userId: "preview-admin", email: "admin@example.com", name: "Sample Admin" },
-  editor: { userId: "preview-editor", email: "editor@example.com", name: "Sample Editor" },
-};
-
-/** The signed-in staff member, or null. */
-export async function getSession(): Promise<Session | null> {
-  if (!ADMIN_PREVIEW_ENABLED) return null;
-  const value = (await cookies()).get(PREVIEW_ROLE_COOKIE)?.value;
-  const role = appRoleSchema.safeParse(value);
+  const { data: profile } = await db
+    .from("profiles")
+    .select("id, email, full_name, role, is_active")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile || !profile.is_active) return null;
+  const role = appRoleSchema.safeParse(profile.role);
   if (!role.success) return null;
-  return { ...PREVIEW_USERS[role.data], role: role.data };
+
+  return {
+    userId,
+    email: profile.email,
+    name: profile.full_name || profile.email,
+    role: role.data,
+  };
 }
+
+/** The signed-in, active staff member, or null. Looked up once per request. */
+export const getSession = cache(async (): Promise<Session | null> => sessionFor(await createServerDb()));
 
 /**
  * Use at the top of every admin page and every admin server action.
@@ -58,8 +57,4 @@ export async function requireRole(min: AppRole): Promise<Session> {
   if (!session) redirect("/admin/login");
   if (!roleAtLeast(session.role, min)) redirect("/admin?denied=1");
   return session;
-}
-
-export function previewUserFor(role: AppRole): Session {
-  return { ...PREVIEW_USERS[role], role };
 }

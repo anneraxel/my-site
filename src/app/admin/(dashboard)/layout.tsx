@@ -39,7 +39,8 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
   const topBar = (
     <>
       <p className="hidden rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-foreground sm:block">
-        Preview: changes are not saved yet (database connects in Phase 4)
+        {/* PHASE 4 IN PROGRESS: remove once every admin screen reads and saves to Supabase. */}
+        Being connected: admin screens still show sample content, and changes are not saved yet
       </p>
       <div className="ml-auto flex items-center gap-2 sm:gap-4">
         <a
