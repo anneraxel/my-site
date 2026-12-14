@@ -6,6 +6,7 @@ import type { ImageData } from "@/lib/data/media";
 import { buttonClasses } from "@/components/ui/button";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { useAutoRotate } from "./use-auto-rotate";
+import { RotatePauseButton } from "./rotate-pause-button";
 
 export interface HeroSlide {
   image: ImageData;
@@ -30,7 +31,7 @@ export function HeroSlider({
   autoplaySeconds: number;
   priority: boolean;
 }) {
-  const { current, go, pauseHandlers } = useAutoRotate(slides.length, autoplaySeconds);
+  const { current, go, rotates, paused, togglePause } = useAutoRotate(slides.length, autoplaySeconds);
   const many = slides.length > 1;
 
   return (
@@ -38,7 +39,6 @@ export function HeroSlider({
       aria-roledescription={many ? "carousel" : undefined}
       aria-label="Featured"
       className="relative overflow-hidden rounded-[var(--radius-card)] bg-primary-soft"
-      {...pauseHandlers}
     >
       {slides.map((slide, i) => (
         <div
@@ -71,7 +71,8 @@ export function HeroSlider({
           >
             <ChevronRightIcon size={18} />
           </button>
-          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-2">
+          <div className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-2">
+            {rotates && <RotatePauseButton paused={paused} onClick={togglePause} className="bg-background/80" />}
             {slides.map((_, i) => (
               <button
                 key={i}

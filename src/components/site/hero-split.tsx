@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { ArrowRightIcon, NavIcon } from "@/components/ui/icons";
 import { StarRating } from "@/components/ui/star-rating";
 import { useAutoRotate } from "./use-auto-rotate";
+import { RotatePauseButton } from "./rotate-pause-button";
 
 export interface HeroSplitSlide {
   image: ImageData;
@@ -57,7 +58,7 @@ export function HeroSplit({
   autoplaySeconds: number;
   isPageTitle: boolean;
 }) {
-  const { current, go, pauseHandlers } = useAutoRotate(slides.length, autoplaySeconds);
+  const { current, go, rotates, paused, togglePause } = useAutoRotate(slides.length, autoplaySeconds);
   const Heading = isPageTitle ? "h1" : "h2";
   const active = slides[current];
   const external = (href: string) => !href.startsWith("/");
@@ -130,7 +131,7 @@ export function HeroSplit({
 
       {/* Pictures */}
       {active && (
-        <div {...pauseHandlers} aria-roledescription={slides.length > 1 ? "carousel" : undefined} aria-label="Featured products">
+        <div aria-roledescription={slides.length > 1 ? "carousel" : undefined} aria-label="Featured products">
           <div className="relative mx-auto aspect-[4/3] w-full max-w-xl">
             {slides.map((slide, i) => {
               const picture = (
@@ -167,7 +168,8 @@ export function HeroSplit({
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:justify-between">
             {slides.length > 1 && (
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                {rotates && <RotatePauseButton paused={paused} onClick={togglePause} className="-ml-1.5" />}
                 {slides.map((slide, i) => (
                   <button
                     key={i}
@@ -181,7 +183,7 @@ export function HeroSplit({
               </div>
             )}
             {(active.caption || active.captionText) && (
-              <p aria-live="polite" className="text-sm text-muted">
+              <p aria-live={rotates && !paused ? "off" : "polite"} className="text-sm text-muted">
                 {active.caption && <strong className="text-foreground">{active.caption}</strong>}
                 {active.caption && active.captionText && " · "}
                 {active.captionText}
