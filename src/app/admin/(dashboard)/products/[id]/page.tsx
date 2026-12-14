@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Edit product" };
 /** /admin/products/[id] */
 export default function EditProductPage(props: PageProps<"/admin/products/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-[40rem] max-w-6xl animate-pulse rounded-[var(--radius-card)] bg-line/60" aria-label="Loading product" />}>
+    <Suspense fallback={<div className="h-[40rem] animate-pulse rounded-[var(--radius-card)] bg-line/60" aria-label="Loading product" />}>
       <EditProduct params={props.params} />
     </Suspense>
   );

@@ -6,21 +6,30 @@ import { deletePage } from "@/lib/actions/pages";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
 import { useAdminAction } from "./form-fields";
+import { AdminIcon } from "./admin-icons";
+import { adminIconButton } from "./admin-table";
 
 /** Edit / delete for one page in the pages list. */
 export function PageRowActions({ id, title, editHref, canDelete }: { id: string; title: string; editHref: string; canDelete: boolean }) {
   const { result, busy, pending, run } = useAdminAction();
   const [confirming, setConfirming] = useState(false);
-  const btn = "rounded-full px-2.5 py-1 text-sm font-bold hover:bg-primary-soft disabled:opacity-30";
   return (
     <div className="flex flex-col items-end gap-2">
-      <div className="flex items-center gap-0.5">
-        <Link href={editHref} className={`${btn} text-primary`}>
-          Edit<span className="sr-only"> {title}</span>
+      <div className="flex items-center justify-end gap-1">
+        <Link href={editHref} className={adminIconButton} title="Edit">
+          <AdminIcon name="pencil" size={16} />
+          <span className="sr-only">Edit {title}</span>
         </Link>
         {canDelete && (
-          <button type="button" className={`${btn} text-red-700 hover:bg-red-50`} disabled={pending} onClick={() => setConfirming(true)}>
-            Delete<span className="sr-only"> {title}</span>
+          <button
+            type="button"
+            className={`${adminIconButton} hover:border-red-600 hover:text-red-600`}
+            disabled={pending}
+            onClick={() => setConfirming(true)}
+            title="Delete"
+          >
+            <AdminIcon name="trash" size={16} />
+            <span className="sr-only">Delete {title}</span>
           </button>
         )}
       </div>

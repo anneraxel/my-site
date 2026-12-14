@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Collections" };
 export default async function AdminCollectionsPage() {
   const [session, collections] = await Promise.all([requireRole("editor"), getAdminCollections()]);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Collections"
         description="Groups of products from any category, like Best Sellers or New Arrivals. Add products to a collection from the product screen."

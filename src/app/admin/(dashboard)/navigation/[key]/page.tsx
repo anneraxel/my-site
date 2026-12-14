@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Edit menu" };
 
 export default function EditMenuPage(props: PageProps<"/admin/navigation/[key]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-96 max-w-4xl animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
       <EditMenu params={props.params} />
     </Suspense>
   );

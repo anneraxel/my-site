@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Edit page" };
 
 export default function EditPagePage(props: PageProps<"/admin/pages/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-96 max-w-4xl animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
       <EditPage params={props.params} />
     </Suspense>
   );

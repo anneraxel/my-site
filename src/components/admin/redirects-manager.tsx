@@ -6,6 +6,8 @@ import { addRedirect, deleteRedirect } from "@/lib/actions/redirects";
 import { redirectFormSchema, type RedirectFormValues } from "@/lib/validation/redirect";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
+import { AdminIcon } from "./admin-icons";
+import { adminIconButton, adminPanel, adminTable, adminTableWrap } from "./admin-table";
 import { Card, PrimaryButton, SelectField, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
 
 const EMPTY: RedirectFormValues = { from_path: "", to_path: "", status_code: 301 };
@@ -87,25 +89,43 @@ export function RedirectsManager({ redirects }: { redirects: AdminRedirect[] }) 
         {redirects.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-line bg-background px-4 py-8 text-center text-sm text-muted">No redirects yet.</p>
         ) : (
-          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-background shadow-sm shadow-black/5">
-            {redirects.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <p className="min-w-0 flex-1 break-all text-sm text-foreground">
-                  <span className="font-bold">{r.fromPath}</span> <span aria-hidden="true">→</span>
-                  <span className="sr-only"> goes to </span> {r.toPath}
-                </p>
-                <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted">{r.statusCode === 301 || r.statusCode === 308 ? "Permanent" : "Temporary"}</span>
-                <button
-                  type="button"
-                  onClick={() => setRemoving(r)}
-                  disabled={del.pending}
-                  className="rounded-full px-2.5 py-1 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-30"
-                >
-                  Delete<span className="sr-only"> redirect from {r.fromPath}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className={adminPanel}>
+            <div className={adminTableWrap}>
+              <table className={`${adminTable.table} min-w-[36rem]`}>
+                <thead>
+                  <tr className={adminTable.headRow}>
+                    <th scope="col" className={adminTable.th}>Old address</th>
+                    <th scope="col" className={adminTable.th}>Goes to</th>
+                    <th scope="col" className={adminTable.th}>Type</th>
+                    <th scope="col" className={`${adminTable.th} w-px text-center`}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {redirects.map((r) => (
+                    <tr key={r.id} className={adminTable.row}>
+                      <td className={`${adminTable.td} font-bold break-all text-foreground`}>{r.fromPath}</td>
+                      <td className={`${adminTable.td} break-all text-foreground`}>{r.toPath}</td>
+                      <td className={`${adminTable.td} whitespace-nowrap text-muted`}>
+                        {r.statusCode === 301 || r.statusCode === 308 ? "Permanent" : "Temporary"}
+                      </td>
+                      <td className={`${adminTable.td} text-center`}>
+                        <button
+                          type="button"
+                          onClick={() => setRemoving(r)}
+                          disabled={del.pending}
+                          className={`${adminIconButton} hover:border-red-600 hover:text-red-600`}
+                          title="Delete"
+                        >
+                          <AdminIcon name="trash" size={16} />
+                          <span className="sr-only">Delete redirect from {r.fromPath}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </section>
 

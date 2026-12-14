@@ -261,10 +261,10 @@ export function ImageField({
 
 export function Card({ title, description, children }: { title?: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
+    <section className="space-y-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
       {(title || description) && (
-        <div>
-          {title && <h2 className="font-heading text-base font-bold text-foreground">{title}</h2>}
+        <div className="-mx-5 -mt-5 border-b border-line bg-surface px-5 py-3">
+          {title && <h2 className="font-heading text-base font-bold text-primary">{title}</h2>}
           {description && <p className="text-xs text-muted">{description}</p>}
         </div>
       )}

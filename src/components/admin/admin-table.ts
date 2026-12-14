@@ -17,3 +17,9 @@ export const adminIconButton =
 
 /** Large thin light-blue page title. */
 export const adminTitle = "font-heading text-2xl font-light text-primary sm:text-3xl";
+
+/** White box that holds a table (with room around it, like the reference design). */
+export const adminPanel = "rounded-[var(--radius-card)] border border-line bg-background shadow-sm shadow-black/5";
+
+/** Scroll area inside a panel, so wide tables scroll sideways on phones. */
+export const adminTableWrap = "overflow-x-auto p-4";

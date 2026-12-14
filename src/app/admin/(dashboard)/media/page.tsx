@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Media library" };
 export default async function AdminMediaPage(props: PageProps<"/admin/media">) {
   const [, folders] = await Promise.all([requireRole("editor"), getMediaFolders()]);
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title="Media library" description="All pictures used on your website. Click a picture to edit its description, replace it or delete it." />
       <MediaUpload folders={folders} />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
@@ -58,13 +58,16 @@ async function MediaGrid({ searchParams, folders }: Pick<PageProps<"/admin/media
           </Link>
         )}
       </Form>
-      <p className="px-4 pt-3 text-sm text-muted" aria-live="polite">
-        {items.length} {items.length === 1 ? "picture" : "pictures"}
-      </p>
+      <div className="px-4 pt-4">
+        <p className="bg-primary px-3 py-2.5 text-sm font-bold text-on-primary" aria-live="polite">
+          {items.length} {items.length === 1 ? "picture" : "pictures"}
+          {(q || folder) && " found"}
+        </p>
+      </div>
       {items.length === 0 ? (
         <p className="p-10 text-center text-sm text-muted">No pictures match.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8">
           {items.map((m) => (
             <li key={m.id}>
               <Link href={`/admin/media/${m.id}`} className="group block rounded-[var(--radius-control)] border border-line p-1.5 hover:border-primary">

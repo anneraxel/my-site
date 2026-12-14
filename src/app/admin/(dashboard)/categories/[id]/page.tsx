@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Edit category" };
 
 export default function EditCategoryPage(props: PageProps<"/admin/categories/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-96 max-w-4xl animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
       <EditCategory params={props.params} />
     </Suspense>
   );

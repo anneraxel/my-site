@@ -135,7 +135,7 @@ export function PageEditor({
   const iconBtn = "rounded-full px-2.5 py-1 text-sm font-bold hover:bg-primary-soft disabled:opacity-30";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title={isHome ? "Homepage" : isNew ? "Add page" : values.title || "Untitled page"}
         description={

@@ -210,7 +210,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const previewDescription = form.seo_description || form.short_description || "A short description appears here.";
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <Link href="/admin/products" className="text-sm font-bold text-primary hover:underline">
           ← All products
@@ -620,7 +620,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
         {/* Always-visible save bar */}
         <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-line bg-background/95 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div aria-live="polite" className="min-w-0 flex-1">
               {result ? (
                 <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>

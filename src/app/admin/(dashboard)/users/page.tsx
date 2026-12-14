@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Users & roles" };
 export default async function AdminUsersPage() {
   const [session, users] = await Promise.all([requireRole("owner"), getAdminUsers()]);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title="Users & roles" description="Who can use the admin, and what they may change." />
       <SampleNotice>these are the preview accounts. Real accounts and invitation emails work once the database is connected (Phase 4).</SampleNotice>
       <UsersManager users={users} myEmail={session.email} />

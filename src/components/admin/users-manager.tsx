@@ -7,6 +7,8 @@ import { changeUserRole, inviteUser, removeUser, setUserActive } from "@/lib/act
 import { inviteUserSchema, type InviteUserValues } from "@/lib/validation/team";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
+import { AdminIcon } from "./admin-icons";
+import { adminIconButton, adminPanel, adminTable, adminTableWrap } from "./admin-table";
 import { Card, PrimaryButton, SelectField, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
 
 const ROLE_OPTIONS = [...APP_ROLES].reverse().map((r) => ({ value: r, label: ROLE_LABELS[r] }));
@@ -51,7 +53,6 @@ export function UsersManager({ users, myEmail }: { users: AdminUser[]; myEmail: 
     );
   };
 
-  const btn = "rounded-full px-2.5 py-1 text-sm font-bold disabled:opacity-30";
 
   return (
     <div className="space-y-6">
@@ -98,57 +99,100 @@ export function UsersManager({ users, myEmail }: { users: AdminUser[]; myEmail: 
           Team ({users.length})
         </h2>
         {act.result && <ActionMessage tone={toneFor(act.result)}>{act.result.message}</ActionMessage>}
-        <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-background shadow-sm shadow-black/5">
-          {users.map((u) => {
-            const isMe = u.email === myEmail;
-            return (
-              <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="min-w-48 flex-1">
-                  <p className="font-bold text-foreground">
-                    {u.name}
-                    {isMe && <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary">You</span>}
-                    {!u.isActive && <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-900 ring-1 ring-amber-200">No access</span>}
-                  </p>
-                  <p className="break-all text-xs text-muted">{u.email}</p>
-                </div>
-                {isMe ? (
-                  <span className="text-sm text-muted">{ROLE_LABELS[u.role]} (you cannot change your own account)</span>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-1">
-                    <label className="sr-only" htmlFor={`role-${u.id}`}>
-                      Role of {u.name}
-                    </label>
-                    <select
-                      id={`role-${u.id}`}
-                      value={u.role}
-                      disabled={act.pending}
-                      onChange={(e) => setConfirm({ kind: "role", user: u, role: e.target.value as AppRole })}
-                      className="h-9 rounded-[var(--radius-control)] border border-line bg-background px-2 text-sm"
-                    >
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={act.pending}
-                      onClick={() => setConfirm({ kind: "active", user: u, active: !u.isActive })}
-                      className={`${btn} text-primary hover:bg-primary-soft`}
-                    >
-                      {u.isActive ? "Deactivate" : "Give access"}
-                      <span className="sr-only"> {u.name}</span>
-                    </button>
-                    <button type="button" disabled={act.pending} onClick={() => setConfirm({ kind: "remove", user: u })} className={`${btn} text-red-700 hover:bg-red-50`}>
-                      Remove<span className="sr-only"> {u.name}</span>
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className={adminPanel}>
+          <div className={adminTableWrap}>
+            <table className={`${adminTable.table} min-w-[44rem]`}>
+              <thead>
+                <tr className={adminTable.headRow}>
+                  <th scope="col" className={adminTable.th}>Name</th>
+                  <th scope="col" className={adminTable.th}>Email</th>
+                  <th scope="col" className={adminTable.th}>Role</th>
+                  <th scope="col" className={adminTable.th}>Access</th>
+                  <th scope="col" className={`${adminTable.th} w-px text-center`}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => {
+                  const isMe = u.email === myEmail;
+                  return (
+                    <tr key={u.id} className={adminTable.row}>
+                      <td className={`${adminTable.td} font-bold text-foreground`}>
+                        {u.name}
+                        {isMe && <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary">You</span>}
+                      </td>
+                      <td className={`${adminTable.td} break-all text-muted`}>{u.email}</td>
+                      <td className={adminTable.td}>
+                        {isMe ? (
+                          <span className="text-foreground">{ROLE_LABELS[u.role]}</span>
+                        ) : (
+                          <>
+                            <label className="sr-only" htmlFor={`role-${u.id}`}>
+                              Role of {u.name}
+                            </label>
+                            <select
+                              id={`role-${u.id}`}
+                              value={u.role}
+                              disabled={act.pending}
+                              onChange={(e) => setConfirm({ kind: "role", user: u, role: e.target.value as AppRole })}
+                              className="h-9 rounded-[var(--radius-control)] border border-line bg-background px-2 text-sm"
+                            >
+                              {ROLE_OPTIONS.map((r) => (
+                                <option key={r.value} value={r.value}>
+                                  {r.label}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        )}
+                      </td>
+                      <td className={adminTable.td}>
+                        {isMe ? (
+                          <span className="text-xs text-muted">You cannot change your own account</span>
+                        ) : (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={u.isActive}
+                            disabled={act.pending}
+                            onClick={() => setConfirm({ kind: "active", user: u, active: !u.isActive })}
+                            title={u.isActive ? "Can sign in. Click to deactivate." : "Cannot sign in. Click to give access."}
+                            className="flex items-center gap-2 text-xs font-bold text-muted disabled:opacity-60"
+                          >
+                            <span className={`relative h-6 w-12 rounded-full text-white transition-colors ${u.isActive ? "bg-emerald-500" : "bg-red-500"}`}>
+                              <AdminIcon
+                                name={u.isActive ? "check" : "cross"}
+                                size={14}
+                                strokeWidth={3}
+                                className={`absolute top-[5px] ${u.isActive ? "left-1.5" : "right-1.5"}`}
+                              />
+                              <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${u.isActive ? "translate-x-6" : ""}`} />
+                            </span>
+                            <span>{u.isActive ? "Can sign in" : "No access"}</span>
+                            <span className="sr-only"> ({u.name})</span>
+                          </button>
+                        )}
+                      </td>
+                      <td className={`${adminTable.td} text-center`}>
+                        {!isMe && (
+                          <button
+                            type="button"
+                            disabled={act.pending}
+                            onClick={() => setConfirm({ kind: "remove", user: u })}
+                            className={`${adminIconButton} hover:border-red-600 hover:text-red-600`}
+                            title="Remove"
+                          >
+                            <AdminIcon name="trash" size={16} />
+                            <span className="sr-only">Remove {u.name}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <ConfirmDialog

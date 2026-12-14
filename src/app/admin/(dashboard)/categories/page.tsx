@@ -21,7 +21,7 @@ function toRow(c: AdminCategoryItem): SortableRow {
 export default async function AdminCategoriesPage() {
   const [session, categories] = await Promise.all([requireRole("editor"), getAdminCategories()]);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Categories"
         description="Main categories and their subcategories, in the order shown on the website."

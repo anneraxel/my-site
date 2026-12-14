@@ -72,7 +72,7 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
   const exampleTitle = seo.title_template.replace("%s", "About Us");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title="Site settings" description="Your business details and the look of the whole website. Changes go live when you press Publish." />
       <form
         noValidate

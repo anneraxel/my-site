@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Picture" };
 
 export default function MediaItemPage(props: PageProps<"/admin/media/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-96 max-w-5xl animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
       <MediaItem params={props.params} />
     </Suspense>
   );
@@ -26,7 +26,7 @@ async function MediaItem({ params }: Pick<PageProps<"/admin/media/[id]">, "param
   const [, item] = await Promise.all([requireRole("editor"), getAdminMediaItem(id)]);
   if (!item) notFound();
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={item.fileName} back={{ href: "/admin/media", label: "Media library" }} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-2">

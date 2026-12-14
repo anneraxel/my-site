@@ -27,7 +27,7 @@ const filtersSchema = z.object({
 export default async function AdminProductsPage(props: PageProps<"/admin/products">) {
   await requireRole("editor");
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Products"
         description="Add, edit and publish the products on your website."

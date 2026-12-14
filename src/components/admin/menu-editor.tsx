@@ -149,7 +149,7 @@ export function MenuEditor({
   const ctx = { choices, errors, open, toggle, update, move, addChild, setRemoving, maxDepth: info.maxDepth, levels: info.levels };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={info.label} description={info.where} back={{ href: "/admin/navigation", label: "All menus" }} />
 
       <section className="rounded-[var(--radius-card)] border border-line bg-background p-4 text-sm shadow-sm shadow-black/5">

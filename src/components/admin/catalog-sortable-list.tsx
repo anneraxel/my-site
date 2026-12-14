@@ -29,7 +29,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
 import { AdminIcon } from "./admin-icons";
-import { adminIconButton } from "./admin-table";
+import { adminIconButton, adminPanel } from "./admin-table";
 import { useAdminAction } from "./form-fields";
 
 export interface SortableRow {
@@ -164,11 +164,21 @@ export function CatalogSortableList({
       {rows.length === 0 ? (
         <p className="rounded-[var(--radius-card)] border border-dashed border-line bg-background px-4 py-8 text-center text-sm text-muted">{emptyText}</p>
       ) : (
+        <div className={`${adminPanel} p-4 ${ordering ? "ring-2 ring-primary" : ""}`}>
+        <div className="flex items-center gap-3 bg-primary py-2.5 pr-4 pl-4 text-sm font-bold text-on-primary" aria-hidden="true">
+          <span className="flex-1">Name</span>
+          {!ordering && (
+            <span className="flex gap-1">
+              <span className="w-28">On website</span>
+              <span className="w-20 text-center">Action</span>
+            </span>
+          )}
+        </div>
         <SortableList
           ids={rows.map((r) => r.id)}
           enabled={ordering}
           onMove={(from, to) => setRows((list) => arrayMove(list, from, to))}
-          className={`divide-y divide-line rounded-[var(--radius-card)] border bg-background shadow-sm shadow-black/5 ${ordering ? "border-primary" : "border-line"}`}
+          className="divide-y divide-line border border-t-0 border-line"
         >
           {rows.map((row) => (
             <SortableItem key={row.id} id={row.id} enabled={ordering} label={row.name}>
@@ -195,6 +205,7 @@ export function CatalogSortableList({
             </SortableItem>
           ))}
         </SortableList>
+        </div>
       )}
     </div>
   );
@@ -320,7 +331,7 @@ function Row({
     });
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 py-3 pr-4 ${sub ? (ordering ? "pl-10" : "pl-12") : "pl-4"}`}>
+    <div className={`flex flex-wrap items-center gap-3 py-3 pr-4 hover:bg-primary-soft ${sub ? (ordering ? "pl-10" : "pl-12") : "pl-4"}`}>
       {ordering && handle}
       {hasImage && (
         <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-line bg-surface">
@@ -347,7 +358,7 @@ function Row({
               onClick={toggle}
               disabled={pending}
               title={visible ? "Shown on the website" : "Hidden from the website"}
-              className="group mr-2 flex items-center gap-2 text-xs font-bold text-muted disabled:opacity-60"
+              className="group flex w-28 shrink-0 items-center gap-2 text-xs font-bold text-muted disabled:opacity-60"
             >
               <span
                 className={`relative h-6 w-12 rounded-full text-white transition-colors ${visible ? "bg-emerald-500" : "bg-red-500"} ${busy === "visible" ? "animate-pulse" : ""}`}
@@ -363,6 +374,7 @@ function Row({
               </span>
               <span className="w-6 text-left">{visible ? "On" : "Off"}</span>
             </button>
+            <div className="flex w-20 justify-center gap-1">
             <Link href={`${a.base}/${row.id}`} className={adminIconButton} title="Edit">
               <AdminIcon name="pencil" size={16} />
               <span className="sr-only">Edit {row.name}</span>
@@ -379,6 +391,7 @@ function Row({
                 <span className="sr-only">Delete {row.name}</span>
               </button>
             )}
+            </div>
           </div>
           {result && (
             <div className="max-w-sm">

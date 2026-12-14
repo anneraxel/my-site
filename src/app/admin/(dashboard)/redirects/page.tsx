@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Redirects" };
 export default async function AdminRedirectsPage() {
   const [, redirects] = await Promise.all([requireRole("editor"), getAdminRedirects()]);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Redirects"
         description="When you rename a product, category or page, its old address is forwarded automatically. Add other forwards here."

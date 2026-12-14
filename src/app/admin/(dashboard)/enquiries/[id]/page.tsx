@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Enquiry" };
 
 export default function EnquiryPage(props: PageProps<"/admin/enquiries/[id]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-96 max-w-5xl animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-line/60" />}>
       <Enquiry params={props.params} />
     </Suspense>
   );
@@ -34,7 +34,7 @@ async function Enquiry({ params }: Pick<PageProps<"/admin/enquiries/[id]">, "par
   const link = "font-bold text-primary hover:underline";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={`${enquiry.reference}: ${enquiry.name}`} back={{ href: "/admin/enquiries", label: "All enquiries" }} />
       <SampleNotice>this is a made-up enquiry.</SampleNotice>
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
