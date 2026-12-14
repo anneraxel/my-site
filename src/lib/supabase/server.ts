@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -14,6 +15,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export async function createServerDb(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
+  // Checking the login reads the clock (is it expired?). Next.js doesn't allow
+  // that while it prepares pages ahead of time, so wait for the real request.
+  // (In server actions and during a request this resolves straight away.)
+  await io();
   return createServerClient(supabaseUrl(), publishableKey(), {
     cookies: {
       getAll() {
