@@ -131,7 +131,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
                 <th scope="col" className={adminTable.th}>
                   Price from
                 </th>
-                <th scope="col" className={adminTable.th}>
+                <th scope="col" className={`${adminTable.th} w-px text-center`}>
                   On website
                 </th>
                 <th scope="col" className={`${adminTable.th} w-px text-center`}>

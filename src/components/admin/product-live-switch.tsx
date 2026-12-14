@@ -26,7 +26,7 @@ export function ProductLiveSwitch({ id, name, status }: { id: string; name: stri
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-center gap-2">
       <OnOffSwitch
         on={on}
         label={`Show ${name} on the website`}

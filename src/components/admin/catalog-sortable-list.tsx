@@ -284,7 +284,7 @@ function Panel({ ordering, title, tabs, children }: { ordering: boolean; title?:
         <span className="flex-1">Name</span>
         {!ordering && (
           <span className="flex gap-1">
-            <span className="w-28">On website</span>
+            <span className="w-28 text-center">On website</span>
             <span className="w-20 text-center">Action</span>
           </span>
         )}
