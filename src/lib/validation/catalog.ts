@@ -25,9 +25,9 @@ export const categoryFormSchema = z.object({
 export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
 
 export const collectionFormSchema = z.object({
-  name: text(120, "Name").min(1, "Please enter a name"),
+  name: text(80, "Name").min(1, "Please enter a name"),
   slug,
-  description: text(5000, "Description"),
+  description: text(2000, "Description"),
   layout: z.enum(["grid", "ranked"]),
   is_visible: z.boolean(),
   ...seo,

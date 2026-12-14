@@ -127,7 +127,7 @@ export function CatalogItemEditor(props: Props) {
             label="Name"
             required
             value={values.name}
-            maxLength={120}
+            maxLength={props.kind === "category" ? 120 : 80}
             error={errors.name}
             onChange={(name) => set({ name, ...(slugTouched ? {} : { slug: slugify(name) }) })}
           />
@@ -146,7 +146,7 @@ export function CatalogItemEditor(props: Props) {
           <TextArea
             label="Description"
             rows={3}
-            maxLength={5000}
+            maxLength={props.kind === "category" ? 5000 : 2000}
             value={values.description}
             error={errors.description}
             hint={`Shown at the top of the ${noun} page.`}

@@ -93,7 +93,7 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
   const notice = (
     <p className="rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-foreground">
       {/* PHASE 4 IN PROGRESS: remove once every admin screen reads and saves to Supabase. */}
-      Being connected: products and picture uploads save for real; other screens don&apos;t save yet
+      Being connected: products, categories, collections and picture uploads save for real; other screens don&apos;t save yet
     </p>
   );
 
