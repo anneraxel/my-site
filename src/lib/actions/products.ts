@@ -234,6 +234,34 @@ export async function setProductLive(input: unknown): Promise<ProductActionResul
   return { ok: true, message: live ? `"${row.name}" is on the website.` : `"${row.name}" is hidden from the website.` };
 }
 
+const sortInput = z.object({
+  id: productIdSchema,
+  sortOrder: z.number().int("Use a whole number").min(0, "Use 0 or more").max(9999, "Use 9999 or less"),
+});
+
+/**
+ * The Sort number in the products list. Lower numbers come first on the website
+ * (after Featured products, when visitors sort by "Featured").
+ */
+export async function setProductSortOrder(input: unknown): Promise<ProductActionResult> {
+  await requireRole("editor");
+  const parsed = sortInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Please enter a number." };
+  const { id, sortOrder } = parsed.data;
+
+  const db = await createServerDb();
+  const { data, error } = await db
+    .from("products")
+    .update({ sort_order: sortOrder, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id, name");
+  if (error) return problem(error, "Saving the sort number");
+  if (!data || data.length === 0) return { ok: false, message: "Your account isn't allowed to change this." };
+  await log(db, "update", id, data[0].name as string);
+  updateTag(CACHE_TAGS.products);
+  return { ok: true, message: "Saved" };
+}
+
 export async function deleteProduct(id: unknown): Promise<ProductActionResult> {
   await requireRole("admin");
   const parsed = productIdSchema.safeParse(id);

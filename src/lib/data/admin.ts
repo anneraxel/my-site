@@ -68,12 +68,16 @@ export interface AdminProductListItem {
   /** Names of the collections it is in (e.g. Best Sellers). */
   collections: string[];
   isFeatured: boolean;
+  /** Lower numbers come first on the website. */
+  sortOrder: number;
 }
 
 export interface AdminProductFilters {
   q?: string;
   categoryId?: string;
   status?: ContentStatus;
+  /** "sort": by the Sort number (lowest first). Otherwise most recently changed first. */
+  order?: "sort";
 }
 
 const coverFor = (d: AdminData, productId: string): ImageData | null => {
@@ -125,9 +129,14 @@ export async function getAdminProducts(filters: AdminProductFilters = {}): Promi
           .map((pt) => d.tags.find((t) => t.id === pt.tag_id)?.name)
           .filter((n): n is string => Boolean(n)),
         isFeatured: p.is_featured,
+        sortOrder: p.sort_order,
       };
     })
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name, "en", { numeric: true }));
+    .sort((a, b) =>
+      filters.order === "sort"
+        ? a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "en", { numeric: true })
+        : b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name, "en", { numeric: true }),
+    );
 }
 
 export interface AdminProductForm {

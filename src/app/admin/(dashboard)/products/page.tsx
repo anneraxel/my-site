@@ -11,6 +11,7 @@ import { formatPrice } from "@/lib/format";
 import { buttonClasses } from "@/components/ui/button";
 import { ProductLiveSwitch } from "@/components/admin/product-live-switch";
 import { ProductRowActions } from "@/components/admin/product-row-actions";
+import { ProductSortInput } from "@/components/admin/product-sort-input";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { adminTable } from "@/components/admin/admin-table";
@@ -21,6 +22,7 @@ const filtersSchema = z.object({
   q: z.string().trim().max(100).catch(""),
   category: z.uuid().optional().catch(undefined),
   status: z.enum(["draft", "published", "archived"]).optional().catch(undefined),
+  order: z.literal("sort").optional().catch(undefined),
 });
 
 /** /admin/products: every product, with search and filters. */
@@ -47,21 +49,33 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
     q: typeof raw.q === "string" ? raw.q : "",
     category: typeof raw.category === "string" && raw.category ? raw.category : undefined,
     status: typeof raw.status === "string" && raw.status ? raw.status : undefined,
+    order: typeof raw.order === "string" && raw.order ? raw.order : undefined,
   });
   const [session, products, categories, settings] = await Promise.all([
     requireRole("editor"),
-    getAdminProducts({ q: filters.q, categoryId: filters.category, status: filters.status }),
+    getAdminProducts({ q: filters.q, categoryId: filters.category, status: filters.status, order: filters.order }),
     getAdminCategoryFilterChoices(),
     getSiteSettings(),
   ]);
   const canDelete = roleAtLeast(session.role, "admin");
   const filtering = Boolean(filters.q || filters.category || filters.status);
+  // Clicking the Sort heading switches between "by Sort number" and "most recently changed first".
+  const sortHeadingHref = (() => {
+    const p = new URLSearchParams();
+    if (filters.q) p.set("q", filters.q);
+    if (filters.category) p.set("category", filters.category);
+    if (filters.status) p.set("status", filters.status);
+    if (filters.order !== "sort") p.set("order", "sort");
+    const q = p.toString();
+    return q ? `/admin/products?${q}` : "/admin/products";
+  })();
 
   const selectClass = "h-10 rounded-[var(--radius-control)] border border-line bg-background px-3 text-sm";
 
   return (
     <div className="rounded-[var(--radius-card)] border border-line bg-background shadow-sm shadow-black/5">
       <Form action="/admin/products" className="flex flex-wrap items-end gap-3 border-b border-line p-4" role="search">
+        {filters.order && <input type="hidden" name="order" value={filters.order} />}
         <label className="min-w-48 flex-1 text-sm font-bold text-foreground">
           Search
           <input
@@ -119,7 +133,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
         </div>
       ) : (
         <div className="overflow-x-auto p-4 pt-3">
-          <table className={`${adminTable.table} min-w-[56rem]`}>
+          <table className={`${adminTable.table} min-w-[60rem]`}>
             <thead>
               <tr className={adminTable.headRow}>
                 <th scope="col" className={`${adminTable.th} w-px text-center`}>
@@ -133,6 +147,22 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
                 </th>
                 <th scope="col" className={adminTable.th}>
                   Settings
+                </th>
+                <th
+                  scope="col"
+                  className={`${adminTable.th} w-px text-center`}
+                  aria-sort={filters.order === "sort" ? "ascending" : undefined}
+                >
+                  <Link
+                    href={sortHeadingHref}
+                    className="inline-flex items-center gap-1 hover:underline"
+                    title={filters.order === "sort" ? "Show most recently changed first" : "Order the list by Sort number"}
+                  >
+                    Sort
+                    <span aria-hidden="true" className={filters.order === "sort" ? "" : "opacity-50"}>
+                      ▲
+                    </span>
+                  </Link>
                 </th>
                 <th scope="col" className={`${adminTable.th} w-px text-center`}>
                   On website
@@ -185,6 +215,9 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
                       <SettingLine label="Collections" value={p.collections.join(", ") || "None"} />
                       <SettingLine label="Featured" value={p.isFeatured ? "Yes" : "No"} />
                     </dl>
+                  </td>
+                  <td className={`${adminTable.td} align-middle`}>
+                    <ProductSortInput id={p.id} name={p.name} sortOrder={p.sortOrder} />
                   </td>
                   <td className={`${adminTable.td} align-middle`}>
                     <ProductLiveSwitch id={p.id} name={p.name} status={p.status} />
