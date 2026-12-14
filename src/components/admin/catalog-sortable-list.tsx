@@ -280,7 +280,7 @@ function Panel({ ordering, title, tabs, children }: { ordering: boolean; title?:
     <section className={`${adminPanel} p-4 ${ordering ? "ring-2 ring-primary" : ""}`} aria-label={title}>
       {title && <h2 className="mb-3 font-heading text-lg font-light text-primary">{title}</h2>}
       {tabs}
-      <div className="flex items-center gap-3 bg-primary py-2.5 pr-4 pl-4 text-sm font-bold text-on-primary" aria-hidden="true">
+      <div className="admin-table-head flex items-center gap-3 py-2.5 pr-4 pl-4 text-sm font-semibold" aria-hidden="true">
         <span className="flex-1">Name</span>
         {!ordering && (
           <span className="flex gap-1">

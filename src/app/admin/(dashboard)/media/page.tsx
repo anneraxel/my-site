@@ -59,7 +59,7 @@ async function MediaGrid({ searchParams, folders }: Pick<PageProps<"/admin/media
         )}
       </Form>
       <div className="px-4 pt-4">
-        <p className="bg-primary px-3 py-2.5 text-sm font-bold text-on-primary" aria-live="polite">
+        <p className="admin-table-head px-3 py-2.5 text-sm font-semibold" aria-live="polite">
           {items.length} {items.length === 1 ? "picture" : "pictures"}
           {(q || folder) && " found"}
         </p>

@@ -149,3 +149,20 @@ html:has(dialog[open]:modal) {
   scrollbar-width: thin;
   scrollbar-color: var(--color-muted) var(--color-surface);
 }
+
+/*
+ * Admin table headers: light-blue gradient (top → bottom), white text.
+ * Change the two colours here to restyle every admin table at once.
+ */
+:root {
+  --admin-head-from: #6cb0dd;
+  --admin-head-to: #448fba;
+  --admin-head-line: rgb(0 0 0 / 0.08);
+}
+
+.admin-table-head {
+  background-color: var(--admin-head-to);
+  background-image: linear-gradient(to bottom, var(--admin-head-from), var(--admin-head-to));
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.2);
+}

@@ -1,12 +1,12 @@
 /**
- * Shared look for admin tables: blue header row with white text, bordered
+ * Shared look for admin tables: light-blue gradient header row (colours in globals.css) with white text, bordered
  * cells and lightly striped rows. Use these class names on <thead>, <th>,
  * <tbody> rows and <td> so every admin table matches.
  */
 export const adminTable = {
   table: "w-full border-collapse text-sm",
-  headRow: "bg-primary text-left text-on-primary",
-  th: "border border-primary px-3 py-2.5 text-sm font-bold whitespace-nowrap",
+  headRow: "admin-table-head text-left",
+  th: "border border-[var(--admin-head-line)] px-3 py-2.5 text-sm font-semibold whitespace-nowrap",
   row: "align-middle even:bg-surface hover:bg-primary-soft",
   td: "border border-line px-3 py-2.5",
 } as const;
