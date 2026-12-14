@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import type { ImageData } from "@/lib/data/media";
 import type { ContentStatus } from "@/lib/types";
 import type { TaxSettings } from "@/lib/pricing";
@@ -18,6 +18,8 @@ import {
 import { buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "./status-badge";
+import { AdminIcon, type AdminIconName } from "./admin-icons";
+import { adminIconButton } from "./admin-table";
 import { ActionMessage, toneFor } from "./action-message";
 import { RichTextEditor } from "./rich-text-editor";
 import { ImagePickerDialog, useWithUploaded } from "./image-picker";
@@ -73,6 +75,17 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   /** Which picture is being swapped for another one (keeps its place in the order). */
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useState<ProductTab>("details");
+
+  /** Shows the errors, and opens the first tab that has one if the current tab has none. */
+  const showErrors = (errs: Record<string, string>) => {
+    setErrors(errs);
+    const counts = countErrors(errs);
+    if (counts[tab] === 0) {
+      const first = PRODUCT_TABS.find((t) => counts[t.id] > 0);
+      if (first) setTab(first.id);
+    }
+  };
 
   // Warn before leaving the page with unsaved changes.
   useEffect(() => {
@@ -111,12 +124,12 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
     if (!local.success) {
       const errs: Record<string, string> = {};
       for (const issue of local.error.issues) errs[issue.path.join(".")] ??= issue.message;
-      setErrors(errs);
+      showErrors(errs);
       setResult({ ok: false, message: "Please fix the highlighted fields." });
       return;
     }
     if (slugTakenBy) {
-      setErrors({ slug: "Another product already uses this web address" });
+      showErrors({ slug: "Another product already uses this web address" });
       setResult({ ok: false, message: "Please fix the highlighted fields." });
       return;
     }
@@ -126,7 +139,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
       const input = { id: product.id, values: values() };
       const r = kind === "draft" ? await saveProductDraft(input) : await publishProduct(input);
       setResult(r);
-      if (!r.ok && r.fieldErrors) setErrors(r.fieldErrors);
+      if (!r.ok && r.fieldErrors) showErrors(r.fieldErrors);
       if (r.ok) {
         setDirty(false);
         if (isNew && r.id) router.replace(`/admin/products/${r.id}`);
@@ -206,23 +219,53 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   });
 
   const errorCount = Object.keys(errors).length;
+  const errorCounts = countErrors(errors);
   const previewTitle = form.seo_title || form.name || "Product name";
   const previewDescription = form.seo_description || form.short_description || "A short description appears here.";
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <Link href="/admin/products" className="text-sm font-bold text-primary hover:underline">
-          ← All products
-        </Link>
-      </div>
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="font-heading text-2xl font-light text-primary sm:text-3xl">
-          {isNew ? "Add product" : form.name || "Untitled product"}
+      <Link href="/admin/products" className="mb-3 inline-block text-sm font-bold text-primary hover:underline">
+        ← All products
+      </Link>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <h1 className="min-w-0 font-heading text-2xl font-light text-primary sm:text-3xl">
+          {isNew ? "Add product" : "Product"}
+          {!isNew && (
+            <span className="ml-2 text-lg sm:text-xl">
+              <span aria-hidden="true">» </span>
+              {form.name || "Untitled product"}
+            </span>
+          )}
         </h1>
         {!isNew && <StatusBadge status={product.status} />}
         {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
+        {!isNew && (
+          <div className="ml-auto flex items-center gap-1">
+            {product.status === "published" && (
+              <a href={`/products/${product.values.slug}`} target="_blank" rel="noopener noreferrer" className={adminIconButton} title="View on website">
+                <AdminIcon name="globe" size={16} />
+                <span className="sr-only">View on website (opens in a new tab)</span>
+              </a>
+            )}
+            <button type="button" onClick={() => runOther("duplicate")} disabled={pending} className={`${adminIconButton} ${busy === "duplicate" ? "animate-pulse" : ""}`} title="Make a copy">
+              <AdminIcon name="copy" size={16} />
+              <span className="sr-only">{busy === "duplicate" ? "Making a copy…" : "Make a copy"}</span>
+            </button>
+            {canDelete && (
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={pending} className={`${adminIconButton} hover:border-red-600 hover:text-red-600`} title="Delete">
+                <AdminIcon name="trash" size={16} />
+                <span className="sr-only">Delete</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
+      {product.hasDraft && (
+        <p className="mb-4 rounded-[var(--radius-control)] bg-secondary-soft px-3 py-2 text-sm text-foreground">
+          You have saved changes that are <strong>not on the website yet</strong>. Click <strong>Publish</strong> to show them.
+        </p>
+      )}
 
       <form
         noValidate
@@ -231,396 +274,379 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           submit("publish");
         }}
       >
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* ------------------------- main column ------------------------- */}
-        <div className="min-w-0 space-y-6">
-          <Card title="Basic details">
-            <label className="block text-sm font-bold text-foreground">
-              Product name <Required />
-              <input value={form.name} onChange={(e) => setName(e.target.value)} className={input("name")} {...a11y("name")} />
-            </label>
-            {errorText("name")}
+        <ProductTabBar tab={tab} onChange={setTab} errorCounts={errorCounts} />
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-bold text-foreground">
-                  Product code
-                  <input value={form.code} onChange={(e) => set("code", e.target.value)} placeholder="e.g. VM-PS011" className={input("code")} />
-                </label>
-                {errorText("code")}
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-foreground">
-                  Web address <Required />
-                  <span className="mt-1 flex items-center">
-                    <span className="flex h-10 items-center rounded-l-[var(--radius-control)] border border-r-0 border-line bg-surface px-2 text-xs text-muted">
-                      /products/
+        <div className="mt-6">
+          <div role="tabpanel" id={`tab-details`} aria-labelledby={`tab-details-button`} hidden={tab !== "details"} className="space-y-6">
+            <Card title="Basic details">
+              <label className="block text-sm font-bold text-foreground">
+                Product name <Required />
+                <input value={form.name} onChange={(e) => setName(e.target.value)} className={input("name")} {...a11y("name")} />
+              </label>
+              {errorText("name")}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-bold text-foreground">
+                    Product code
+                    <input value={form.code} onChange={(e) => set("code", e.target.value)} placeholder="e.g. VM-PS011" className={input("code")} />
+                  </label>
+                  {errorText("code")}
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-foreground">
+                    Web address <Required />
+                    <span className="mt-1 flex items-center">
+                      <span className="flex h-10 items-center rounded-l-[var(--radius-control)] border border-r-0 border-line bg-surface px-2 text-xs text-muted">
+                        /products/
+                      </span>
+                      <input
+                        value={form.slug}
+                        onChange={(e) => {
+                          setSlugTouched(true);
+                          set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+                        }}
+                        className={`${input("slug")} mt-0 rounded-l-none`}
+                        {...a11y("slug")}
+                      />
                     </span>
-                    <input
-                      value={form.slug}
-                      onChange={(e) => {
-                        setSlugTouched(true);
-                        set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
-                      }}
-                      className={`${input("slug")} mt-0 rounded-l-none`}
-                      {...a11y("slug")}
-                    />
-                  </span>
-                </label>
-                {errorText("slug")}
-                {!errors.slug && slugTakenBy && (
-                  <p className="mt-1 text-xs font-bold text-red-700">Another product already uses this web address.</p>
-                )}
-                {!isNew && product.values.slug !== form.slug && !errors.slug && (
-                  <p className="mt-1 text-xs text-muted">The old address will send visitors here automatically.</p>
-                )}
+                  </label>
+                  {errorText("slug")}
+                  {!errors.slug && slugTakenBy && (
+                    <p className="mt-1 text-xs font-bold text-red-700">Another product already uses this web address.</p>
+                  )}
+                  {!isNew && product.values.slug !== form.slug && !errors.slug && (
+                    <p className="mt-1 text-xs text-muted">The old address will send visitors here automatically.</p>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <label className="block text-sm font-bold text-foreground">
-              Short description
-              <textarea
-                value={form.short_description}
-                onChange={(e) => set("short_description", e.target.value)}
-                rows={2}
-                maxLength={500}
-                className={`${input("short_description")} h-auto py-2`}
-              />
-            </label>
-            <p className="text-xs text-muted">Shown under the name in search results. {form.short_description.length}/500</p>
-          </Card>
+              <label className="block text-sm font-bold text-foreground">
+                Short description
+                <textarea
+                  value={form.short_description}
+                  onChange={(e) => set("short_description", e.target.value)}
+                  rows={2}
+                  maxLength={500}
+                  className={`${input("short_description")} h-auto py-2`}
+                />
+              </label>
+              <p className="text-xs text-muted">Shown under the name in search results. {form.short_description.length}/500</p>
+            </Card>
 
-          <Card title="Category" description="Tick every category this product belongs to. The one marked Main decides where it is listed first and its breadcrumb.">
-            <fieldset>
-              <legend className="sr-only">Categories</legend>
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {mainCategories.map((main) => (
-                  <li key={main.id} className="rounded-[var(--radius-control)] border border-line p-3">
-                    <CategoryCheck
-                      id={main.id}
-                      name={main.name}
-                      bold
-                      checked={checkedCategoryIds.includes(main.id)}
-                      primary={form.categories.some((c) => c.category_id === main.id && c.is_primary)}
-                      onToggle={toggleCategory}
-                      onPrimary={setPrimary}
-                    />
-                    {childrenOf(main.name).length > 0 && (
-                      <ul className="mt-2 ml-6 space-y-1.5 border-l border-line pl-3">
-                        {childrenOf(main.name).map((child) => (
-                          <li key={child.id}>
-                            <CategoryCheck
-                              id={child.id}
-                              name={child.name}
-                              checked={checkedCategoryIds.includes(child.id)}
-                              primary={form.categories.some((c) => c.category_id === child.id && c.is_primary)}
-                              onToggle={toggleCategory}
-                              onPrimary={setPrimary}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </fieldset>
-            {errorText("categories")}
-          </Card>
-
-          <Card title="Product details" description="The table on the product page, e.g. Colours, Sizes, Material.">
-            {form.specs.length > 0 && (
-              <ul className="space-y-2">
-                {form.specs.map((s, i) => (
-                  <li key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2">
-                    <div>
-                      <input
-                        value={s.label}
-                        onChange={(e) => setSpec(i, { label: e.target.value })}
-                        placeholder="e.g. Material"
-                        aria-label={`Detail ${i + 1} name`}
-                        className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.label`] ? "border-red-600" : "border-line"}`}
+            <Card title="Category" description="Tick every category this product belongs to. The one marked Main decides where it is listed first and its breadcrumb.">
+              <fieldset>
+                <legend className="sr-only">Categories</legend>
+                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {mainCategories.map((main) => (
+                    <li key={main.id} className="rounded-[var(--radius-control)] border border-line p-3">
+                      <CategoryCheck
+                        id={main.id}
+                        name={main.name}
+                        bold
+                        checked={checkedCategoryIds.includes(main.id)}
+                        primary={form.categories.some((c) => c.category_id === main.id && c.is_primary)}
+                        onToggle={toggleCategory}
+                        onPrimary={setPrimary}
                       />
-                      {errorText(`specs.${i}.label`)}
-                    </div>
-                    <div>
-                      <input
-                        value={s.value}
-                        onChange={(e) => setSpec(i, { value: e.target.value })}
-                        placeholder="e.g. 100% cotton"
-                        aria-label={`Detail ${i + 1} value`}
-                        className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.value`] ? "border-red-600" : "border-line"}`}
-                      />
-                      {errorText(`specs.${i}.value`)}
-                    </div>
-                    <div className="flex gap-0.5 text-xs">
-                      <SmallButton onClick={() => moveSpec(i, -1)} disabled={i === 0} label={`Move detail ${i + 1} up`}>
-                        ↑
-                      </SmallButton>
-                      <SmallButton onClick={() => moveSpec(i, 1)} disabled={i === form.specs.length - 1} label={`Move detail ${i + 1} down`}>
-                        ↓
-                      </SmallButton>
-                      <button
-                        type="button"
-                        onClick={() => set("specs", form.specs.filter((_, j) => j !== i))}
-                        className="rounded px-2 py-1 text-lg leading-none text-muted hover:text-red-700"
-                        aria-label={`Remove detail ${i + 1}`}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button
-              type="button"
-              onClick={() => set("specs", [...form.specs, { label: "", value: "" }])}
-              className="text-sm font-bold text-primary hover:underline"
-            >
-              + Add detail
-            </button>
-          </Card>
-
-          <section className="rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
-            <RichTextEditor
-              label="Full description"
-              hint="The longer text on the product page."
-              value={form.description}
-              onChange={(html) => set("description", html)}
-              error={errors.description}
-            />
-          </section>
-
-          <Card
-            title="Pictures"
-            description="The first picture is the main one, shown on product cards. Use the arrows to change the order, and Replace to swap a picture without changing its place."
-          >
-            {form.images.length === 0 ? (
-              <p className="rounded-[var(--radius-control)] border border-dashed border-line p-6 text-center text-sm text-muted">
-                No pictures yet.
-              </p>
-            ) : (
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {form.images.map((img, i) => {
-                  const media = imagesById.get(img.media_id);
-                  return (
-                    <li key={img.media_id} className="rounded-[var(--radius-control)] border border-line p-2">
-                      <div className="relative aspect-square overflow-hidden rounded bg-surface">
-                        {media && <Image src={media.src} alt="" fill sizes="200px" unoptimized={media.isSvg} className="object-contain" />}
-                        {i === 0 && (
-                          <span className="absolute top-1 left-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-on-secondary">
-                            Main picture
-                          </span>
-                        )}
-                      </div>
-                      <label className="mt-2 block text-xs font-bold text-foreground">
-                        Description (for Google and screen readers)
+                      {childrenOf(main.name).length > 0 && (
+                        <ul className="mt-2 ml-6 space-y-1.5 border-l border-line pl-3">
+                          {childrenOf(main.name).map((child) => (
+                            <li key={child.id}>
+                              <CategoryCheck
+                                id={child.id}
+                                name={child.name}
+                                checked={checkedCategoryIds.includes(child.id)}
+                                primary={form.categories.some((c) => c.category_id === child.id && c.is_primary)}
+                                onToggle={toggleCategory}
+                                onPrimary={setPrimary}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+              {errorText("categories")}
+            </Card>
+          </div>
+          <div role="tabpanel" id={`tab-description`} aria-labelledby={`tab-description-button`} hidden={tab !== "description"} className="space-y-6">
+            <Card title="Product details" description="The table on the product page, e.g. Colours, Sizes, Material.">
+              {form.specs.length > 0 && (
+                <ul className="space-y-2">
+                  {form.specs.map((s, i) => (
+                    <li key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2">
+                      <div>
                         <input
-                          value={img.alt_text}
-                          placeholder={media?.alt || "e.g. Navy polo shirt with embroidered logo"}
-                          onChange={(e) =>
-                            set(
-                              "images",
-                              form.images.map((x, j) => (j === i ? { ...x, alt_text: e.target.value } : x)),
-                            )
-                          }
-                          className="mt-1 h-9 w-full rounded-[var(--radius-control)] border border-line px-2 text-xs font-normal"
+                          value={s.label}
+                          onChange={(e) => setSpec(i, { label: e.target.value })}
+                          placeholder="e.g. Material"
+                          aria-label={`Detail ${i + 1} name`}
+                          className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.label`] ? "border-red-600" : "border-line"}`}
                         />
-                      </label>
-                      <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-                        <SmallButton onClick={() => moveImage(i, -1)} disabled={i === 0} label={`Move picture ${i + 1} earlier`}>
-                          ←
+                        {errorText(`specs.${i}.label`)}
+                      </div>
+                      <div>
+                        <input
+                          value={s.value}
+                          onChange={(e) => setSpec(i, { value: e.target.value })}
+                          placeholder="e.g. 100% cotton"
+                          aria-label={`Detail ${i + 1} value`}
+                          className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.value`] ? "border-red-600" : "border-line"}`}
+                        />
+                        {errorText(`specs.${i}.value`)}
+                      </div>
+                      <div className="flex gap-0.5 text-xs">
+                        <SmallButton onClick={() => moveSpec(i, -1)} disabled={i === 0} label={`Move detail ${i + 1} up`}>
+                          ↑
                         </SmallButton>
-                        <SmallButton onClick={() => moveImage(i, 1)} disabled={i === form.images.length - 1} label={`Move picture ${i + 1} later`}>
-                          →
+                        <SmallButton onClick={() => moveSpec(i, 1)} disabled={i === form.specs.length - 1} label={`Move detail ${i + 1} down`}>
+                          ↓
                         </SmallButton>
-                        <span className="ml-auto flex gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setReplaceIndex(i)}
-                            className="rounded px-2 py-1 font-bold text-primary hover:bg-primary-soft"
-                          >
-                            Replace<span className="sr-only"> picture {i + 1}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => set("images", form.images.filter((_, j) => j !== i))}
-                            className="rounded px-2 py-1 font-bold text-red-700 hover:bg-red-50"
-                          >
-                            Remove<span className="sr-only"> picture {i + 1}</span>
-                          </button>
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => set("specs", form.specs.filter((_, j) => j !== i))}
+                          className="rounded px-2 py-1 text-lg leading-none text-muted hover:text-red-700"
+                          aria-label={`Remove detail ${i + 1}`}
+                        >
+                          ×
+                        </button>
                       </div>
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-            {errorText("images")}
-            <button type="button" onClick={() => setPickerOpen(true)} className={buttonClasses("outline", "sm")}>
-              + Add picture
-            </button>
-            <ImagePickerDialog
-              open={pickerOpen}
-              images={choices.images}
-              uploadFolder="products"
-              selectedIds={form.images.map((i) => i.media_id)}
-              onPick={(img) => set("images", [...form.images, { media_id: img.id, alt_text: "" }])}
-              onClose={() => setPickerOpen(false)}
-            />
-            <ImagePickerDialog
-              open={replaceIndex !== null}
-              title={replaceIndex === 0 ? "Choose the new main picture" : `Choose the new picture ${(replaceIndex ?? 0) + 1}`}
-              images={choices.images}
-              uploadFolder="products"
-              selectedIds={form.images.map((i) => i.media_id)}
-              onPick={(img) => {
-                if (replaceIndex === null) return;
-                // Same place in the order; the description is cleared because it described the old picture.
-                set("images", form.images.map((x, j) => (j === replaceIndex ? { media_id: img.id, alt_text: "" } : x)));
-                setReplaceIndex(null);
-              }}
-              onClose={() => setReplaceIndex(null)}
-            />
-          </Card>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                onClick={() => set("specs", [...form.specs, { label: "", value: "" }])}
+                className="text-sm font-bold text-primary hover:underline"
+              >
+                + Add detail
+              </button>
+            </Card>
 
-          <Card
-            title="Instant Price Quote"
-            description="Prices by quantity and logo option. Visitors pick a quantity and logo, and see their price straight away."
-          >
-            <PriceMatrixEditor value={matrix} onChange={(m) => { setMatrix(m); setDirty(true); }} tax={tax} currencySymbol={currencySymbol} errors={errors} />
-            {errorText("price_options")}
-          </Card>
-
-          <Card title="Google search" description="How this product can appear in Google. Leave empty to use the name and short description.">
-            <label className="block text-sm font-bold text-foreground">
-              Google title
-              <input value={form.seo_title} onChange={(e) => set("seo_title", e.target.value)} maxLength={120} placeholder={form.name} className={input("seo_title")} />
-            </label>
-            <p className="text-xs text-muted">{form.seo_title.length}/60 recommended</p>
-            <label className="block text-sm font-bold text-foreground">
-              Google description
-              <textarea
-                value={form.seo_description}
-                onChange={(e) => set("seo_description", e.target.value)}
-                rows={3}
-                maxLength={320}
-                placeholder={form.short_description}
-                className={`${input("seo_description")} h-auto py-2`}
+            <section className="rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
+              <RichTextEditor
+                label="Full description"
+                hint="The longer text on the product page."
+                value={form.description}
+                onChange={(html) => set("description", html)}
+                error={errors.description}
               />
-            </label>
-            <p className="text-xs text-muted">{form.seo_description.length}/155 recommended</p>
-            <div className="rounded-[var(--radius-control)] border border-line bg-surface p-4" aria-label="Google preview">
-              <p className="text-xs text-muted">Preview</p>
-              <p className="mt-1 truncate text-base text-[#1a0dab]">{previewTitle} | VMOM</p>
-              <p className="truncate text-xs text-emerald-800">/products/{form.slug || "web-address"}</p>
-              <p className="mt-0.5 line-clamp-2 text-sm text-foreground">{previewDescription}</p>
-            </div>
-          </Card>
-        </div>
-
-        {/* ------------------------- side column ------------------------- */}
-        <div className="space-y-6">
-          <div className="space-y-3 overflow-hidden rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
-            <h2 className="-mx-5 -mt-5 mb-4 border-b border-line bg-surface px-5 py-3 font-heading text-base font-bold text-primary">Status</h2>
-            <p className="text-sm text-foreground">{isNew ? "New product, not saved yet" : <StatusBadge status={product.status} />}</p>
-            {product.hasDraft && (
-              <p className="rounded-[var(--radius-control)] bg-secondary-soft px-3 py-2 text-xs text-foreground">
-                You have saved changes that are <strong>not on the website yet</strong>. Click <strong>Publish</strong> to show them.
-              </p>
-            )}
-            {!isNew && product.updatedAt && (
-              <p className="text-xs text-muted">Last changed {new Date(product.updatedAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</p>
-            )}
-            <p className="text-xs text-muted">
-              <strong>Publish</strong> shows your changes on the website. <strong>Save as draft</strong> keeps them private until you
-              publish. Both buttons are in the bar at the bottom of the screen.
-            </p>
-            {!isNew && (
-              <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
-                {product.status === "published" && (
-                  <a href={`/products/${product.values.slug}`} target="_blank" rel="noopener noreferrer" className="font-bold text-primary hover:underline">
-                    View on website<span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                )}
-                <button type="button" onClick={() => runOther("duplicate")} disabled={pending} className="font-bold text-primary hover:underline disabled:opacity-50">
-                  {busy === "duplicate" ? "Duplicating…" : "Duplicate"}
-                </button>
-                {canDelete && (
-                  <button type="button" onClick={() => setConfirmDelete(true)} disabled={pending} className="font-bold text-red-700 hover:underline disabled:opacity-50">
-                    Delete
-                  </button>
-                )}
-              </div>
-            )}
+            </section>
           </div>
-
-          <Card title="Collections" description="Groups like Best Sellers or New Arrivals.">
-            <fieldset className="space-y-1.5">
-              <legend className="sr-only">Collections</legend>
-              {choices.collections.map((t) => (
-                <label key={t.id} className="flex items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={form.tag_ids.includes(t.id)}
-                    onChange={(e) => set("tag_ids", e.target.checked ? [...form.tag_ids, t.id] : form.tag_ids.filter((x) => x !== t.id))}
-                    className="size-4 accent-primary"
-                  />
-                  {t.name}
-                </label>
-              ))}
-            </fieldset>
-          </Card>
-
-          <Card title="Price & ordering">
-            <label className="block text-sm font-bold text-foreground">
-              “From” price per piece (incl. {tax.label})
-              <span className="mt-1 flex items-center gap-2">
-                <span className="text-sm text-muted">{currencySymbol}</span>
-                <input
-                  value={form.price_from}
-                  onChange={(e) => set("price_from", e.target.value.replace(/[^\d.]/g, ""))}
-                  inputMode="decimal"
-                  placeholder="e.g. 12.00"
-                  className={`${input("price_from")} mt-0`}
-                  {...a11y("price_from")}
-                />
-              </span>
-            </label>
-            {errorText("price_from")}
-            <p className="text-xs text-muted">Shown on product cards as “From {currencySymbol}12.00 /pc”. Leave empty to show “Request a quote”.</p>
-
-            <label className="block text-sm font-bold text-foreground">
-              Minimum order (pieces)
-              <input
-                value={form.min_order_qty}
-                onChange={(e) => set("min_order_qty", e.target.value.replace(/[^\d]/g, ""))}
-                inputMode="numeric"
-                placeholder="e.g. 20"
-                className={input("min_order_qty")}
-                {...a11y("min_order_qty")}
+          <div role="tabpanel" id={`tab-pictures`} aria-labelledby={`tab-pictures-button`} hidden={tab !== "pictures"} className="space-y-6">
+            <Card
+              title="Pictures"
+              description="The first picture is the main one, shown on product cards. Use the arrows to change the order, and Replace to swap a picture without changing its place."
+            >
+              {form.images.length === 0 ? (
+                <p className="rounded-[var(--radius-control)] border border-dashed border-line p-6 text-center text-sm text-muted">
+                  No pictures yet.
+                </p>
+              ) : (
+                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {form.images.map((img, i) => {
+                    const media = imagesById.get(img.media_id);
+                    return (
+                      <li key={img.media_id} className="rounded-[var(--radius-control)] border border-line p-2">
+                        <div className="relative aspect-square overflow-hidden rounded bg-surface">
+                          {media && <Image src={media.src} alt="" fill sizes="200px" unoptimized={media.isSvg} className="object-contain" />}
+                          {i === 0 && (
+                            <span className="absolute top-1 left-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-on-secondary">
+                              Main picture
+                            </span>
+                          )}
+                        </div>
+                        <label className="mt-2 block text-xs font-bold text-foreground">
+                          Description (for Google and screen readers)
+                          <input
+                            value={img.alt_text}
+                            placeholder={media?.alt || "e.g. Navy polo shirt with embroidered logo"}
+                            onChange={(e) =>
+                              set(
+                                "images",
+                                form.images.map((x, j) => (j === i ? { ...x, alt_text: e.target.value } : x)),
+                              )
+                            }
+                            className="mt-1 h-9 w-full rounded-[var(--radius-control)] border border-line px-2 text-xs font-normal"
+                          />
+                        </label>
+                        <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
+                          <SmallButton onClick={() => moveImage(i, -1)} disabled={i === 0} label={`Move picture ${i + 1} earlier`}>
+                            ←
+                          </SmallButton>
+                          <SmallButton onClick={() => moveImage(i, 1)} disabled={i === form.images.length - 1} label={`Move picture ${i + 1} later`}>
+                            →
+                          </SmallButton>
+                          <span className="ml-auto flex gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setReplaceIndex(i)}
+                              className="rounded px-2 py-1 font-bold text-primary hover:bg-primary-soft"
+                            >
+                              Replace<span className="sr-only"> picture {i + 1}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => set("images", form.images.filter((_, j) => j !== i))}
+                              className="rounded px-2 py-1 font-bold text-red-700 hover:bg-red-50"
+                            >
+                              Remove<span className="sr-only"> picture {i + 1}</span>
+                            </button>
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {errorText("images")}
+              <button type="button" onClick={() => setPickerOpen(true)} className={buttonClasses("outline", "sm")}>
+                + Add picture
+              </button>
+              <ImagePickerDialog
+                open={pickerOpen}
+                images={choices.images}
+                uploadFolder="products"
+                selectedIds={form.images.map((i) => i.media_id)}
+                onPick={(img) => set("images", [...form.images, { media_id: img.id, alt_text: "" }])}
+                onClose={() => setPickerOpen(false)}
               />
-            </label>
-            {errorText("min_order_qty")}
+              <ImagePickerDialog
+                open={replaceIndex !== null}
+                title={replaceIndex === 0 ? "Choose the new main picture" : `Choose the new picture ${(replaceIndex ?? 0) + 1}`}
+                images={choices.images}
+                uploadFolder="products"
+                selectedIds={form.images.map((i) => i.media_id)}
+                onPick={(img) => {
+                  if (replaceIndex === null) return;
+                  // Same place in the order; the description is cleared because it described the old picture.
+                  set("images", form.images.map((x, j) => (j === replaceIndex ? { media_id: img.id, alt_text: "" } : x)));
+                  setReplaceIndex(null);
+                }}
+                onClose={() => setReplaceIndex(null)}
+              />
+            </Card>
+          </div>
+          <div role="tabpanel" id={`tab-price`} aria-labelledby={`tab-price-button`} hidden={tab !== "price"} className="space-y-6">
+            <Card title="Price & ordering">
+              <label className="block text-sm font-bold text-foreground">
+                “From” price per piece (incl. {tax.label})
+                <span className="mt-1 flex items-center gap-2">
+                  <span className="text-sm text-muted">{currencySymbol}</span>
+                  <input
+                    value={form.price_from}
+                    onChange={(e) => set("price_from", e.target.value.replace(/[^\d.]/g, ""))}
+                    inputMode="decimal"
+                    placeholder="e.g. 12.00"
+                    className={`${input("price_from")} mt-0`}
+                    {...a11y("price_from")}
+                  />
+                </span>
+              </label>
+              {errorText("price_from")}
+              <p className="text-xs text-muted">Shown on product cards as “From {currencySymbol}12.00 /pc”. Leave empty to show “Request a quote”.</p>
 
-            <label className="block text-sm font-bold text-foreground">
-              Lead time
-              <input value={form.lead_time} onChange={(e) => set("lead_time", e.target.value)} placeholder="e.g. 7–14 working days" className={input("lead_time")} />
-            </label>
+              <label className="block text-sm font-bold text-foreground">
+                Minimum order (pieces)
+                <input
+                  value={form.min_order_qty}
+                  onChange={(e) => set("min_order_qty", e.target.value.replace(/[^\d]/g, ""))}
+                  inputMode="numeric"
+                  placeholder="e.g. 20"
+                  className={input("min_order_qty")}
+                  {...a11y("min_order_qty")}
+                />
+              </label>
+              {errorText("min_order_qty")}
 
-            <label className="block text-sm font-bold text-foreground">
-              Badge
-              <input value={form.badge} onChange={(e) => set("badge", e.target.value)} placeholder="e.g. Best Seller, Custom-Made" maxLength={40} className={input("badge")} />
-            </label>
-            <p className="text-xs text-muted">A small label on the product picture. Leave empty for none.</p>
+              <label className="block text-sm font-bold text-foreground">
+                Lead time
+                <input value={form.lead_time} onChange={(e) => set("lead_time", e.target.value)} placeholder="e.g. 7–14 working days" className={input("lead_time")} />
+              </label>
 
-            <label className="flex items-center gap-2 text-sm text-foreground">
-              <input type="checkbox" checked={form.is_featured} onChange={(e) => set("is_featured", e.target.checked)} className="size-4 accent-primary" />
-              Show first when sorting by “Featured”
-            </label>
-          </Card>
-        </div>
+            </Card>
+
+            <Card
+              title="Instant Price Quote"
+              description="Prices by quantity and logo option. Visitors pick a quantity and logo, and see their price straight away."
+            >
+              <PriceMatrixEditor value={matrix} onChange={(m) => { setMatrix(m); setDirty(true); }} tax={tax} currencySymbol={currencySymbol} errors={errors} />
+              {errorText("price_options")}
+            </Card>
+          </div>
+          <div role="tabpanel" id={`tab-settings`} aria-labelledby={`tab-settings-button`} hidden={tab !== "settings"} className="space-y-6">
+            <Card title="Status">
+              <p className="text-sm text-foreground">{isNew ? "New product, not saved yet" : <StatusBadge status={product.status} />}</p>
+              {!isNew && product.updatedAt && (
+                <p className="text-xs text-muted">Last changed {new Date(product.updatedAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</p>
+              )}
+              <p className="text-xs text-muted">
+                <strong>Publish</strong> shows your changes on the website. <strong>Save as draft</strong> keeps them private until you
+                publish. Both buttons are in the bar at the bottom of the screen. To hide a published product, use its On/Off switch in the products list.
+              </p>
+            </Card>
+
+            <Card title="Collections" description="Groups like Best Sellers or New Arrivals.">
+              <fieldset className="space-y-1.5">
+                <legend className="sr-only">Collections</legend>
+                {choices.collections.map((t) => (
+                  <label key={t.id} className="flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={form.tag_ids.includes(t.id)}
+                      onChange={(e) => set("tag_ids", e.target.checked ? [...form.tag_ids, t.id] : form.tag_ids.filter((x) => x !== t.id))}
+                      className="size-4 accent-primary"
+                    />
+                    {t.name}
+                  </label>
+                ))}
+              </fieldset>
+            </Card>
+
+            <Card title="Badge & sorting">
+              <label className="block text-sm font-bold text-foreground">
+                Badge
+                <input value={form.badge} onChange={(e) => set("badge", e.target.value)} placeholder="e.g. Best Seller, Custom-Made" maxLength={40} className={input("badge")} />
+              </label>
+              <p className="text-xs text-muted">A small label on the product picture. Leave empty for none.</p>
+
+              <label className="flex items-center gap-2 text-sm text-foreground">
+                <input type="checkbox" checked={form.is_featured} onChange={(e) => set("is_featured", e.target.checked)} className="size-4 accent-primary" />
+                Show first when sorting by “Featured”
+              </label>
+            </Card>
+          </div>
+          <div role="tabpanel" id={`tab-google`} aria-labelledby={`tab-google-button`} hidden={tab !== "google"} className="space-y-6">
+            <Card title="Google search" description="How this product can appear in Google. Leave empty to use the name and short description.">
+              <label className="block text-sm font-bold text-foreground">
+                Google title
+                <input value={form.seo_title} onChange={(e) => set("seo_title", e.target.value)} maxLength={120} placeholder={form.name} className={input("seo_title")} />
+              </label>
+              <p className="text-xs text-muted">{form.seo_title.length}/60 recommended</p>
+              <label className="block text-sm font-bold text-foreground">
+                Google description
+                <textarea
+                  value={form.seo_description}
+                  onChange={(e) => set("seo_description", e.target.value)}
+                  rows={3}
+                  maxLength={320}
+                  placeholder={form.short_description}
+                  className={`${input("seo_description")} h-auto py-2`}
+                />
+              </label>
+              <p className="text-xs text-muted">{form.seo_description.length}/155 recommended</p>
+              <div className="rounded-[var(--radius-control)] border border-line bg-surface p-4" aria-label="Google preview">
+                <p className="text-xs text-muted">Preview</p>
+                <p className="mt-1 truncate text-base text-[#1a0dab]">{previewTitle} | VMOM</p>
+                <p className="truncate text-xs text-emerald-800">/products/{form.slug || "web-address"}</p>
+                <p className="mt-0.5 line-clamp-2 text-sm text-foreground">{previewDescription}</p>
+              </div>
+            </Card>
+          </div>
         </div>
 
         {/* Always-visible save bar */}
@@ -740,4 +766,75 @@ function withoutKey(errors: Record<string, string>, key: string): Record<string,
   const next = { ...errors };
   delete next[key];
   return next;
+}
+
+/* ---------------- tabs ---------------- */
+
+type ProductTab = "details" | "description" | "pictures" | "price" | "settings" | "google";
+
+/** The tabs, their icons, and which form fields live on each (to count errors per tab). */
+const PRODUCT_TABS: { id: ProductTab; label: string; icon: AdminIconName; fields: string[] }[] = [
+  { id: "details", label: "Details", icon: "pencil", fields: ["name", "code", "slug", "short_description", "categories"] },
+  { id: "description", label: "Description", icon: "file", fields: ["specs", "description"] },
+  { id: "pictures", label: "Pictures", icon: "image", fields: ["images"] },
+  { id: "price", label: "Price", icon: "dollar", fields: ["price_from", "min_order_qty", "lead_time", "price_options"] },
+  { id: "settings", label: "Settings", icon: "settings", fields: ["tag_ids", "badge", "is_featured"] },
+  { id: "google", label: "Google", icon: "search", fields: ["seo_title", "seo_description", "og_image_id"] },
+];
+
+function countErrors(errors: Record<string, string>): Record<ProductTab, number> {
+  const counts = { details: 0, description: 0, pictures: 0, price: 0, settings: 0, google: 0 };
+  for (const key of Object.keys(errors)) {
+    const field = key.split(".")[0];
+    const t = PRODUCT_TABS.find((x) => x.fields.includes(field));
+    counts[t?.id ?? "details"] += 1;
+  }
+  return counts;
+}
+
+/** Row of tabs with an icon above each name, like a folder's index tabs. */
+function ProductTabBar({ tab, onChange, errorCounts }: { tab: ProductTab; onChange: (t: ProductTab) => void; errorCounts: Record<ProductTab, number> }) {
+  const move = (e: KeyboardEvent, i: number) => {
+    const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    const t = PRODUCT_TABS[(next + PRODUCT_TABS.length) % PRODUCT_TABS.length];
+    onChange(t.id);
+    document.getElementById(`tab-${t.id}-button`)?.focus();
+  };
+  return (
+    <div role="tablist" aria-label="Product sections" className="flex gap-1 overflow-x-auto border-b border-line">
+      {PRODUCT_TABS.map((t, i) => {
+        const active = t.id === tab;
+        const count = errorCounts[t.id];
+        return (
+          <button
+            key={t.id}
+            id={`tab-${t.id}-button`}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={`tab-${t.id}`}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(t.id)}
+            onKeyDown={(e) => move(e, i)}
+            className={`relative -mb-px flex min-w-24 shrink-0 flex-col items-center gap-1 rounded-t-[4px] border px-4 pt-3 pb-2 text-sm ${
+              active
+                ? "border-line border-t-primary border-b-background bg-background font-bold text-primary shadow-[inset_0_2px_0_var(--color-primary)]"
+                : "border-line bg-surface text-muted hover:bg-background hover:text-primary"
+            }`}
+          >
+            <AdminIcon name={t.icon} size={20} />
+            {t.label}
+            {count > 0 && (
+              <span className="absolute top-1 right-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] leading-[18px] font-bold text-white">
+                {count}
+                <span className="sr-only"> {count === 1 ? "problem" : "problems"}</span>
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 }

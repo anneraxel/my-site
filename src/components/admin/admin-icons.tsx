@@ -80,6 +80,7 @@ const adminIcons = {
   cross: <path d="M6 6l12 12M18 6 6 18" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
+  dollar: <path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.5 1.3-4.5 3.2 0 4.3 9.5 2.3 9.5 6.6 0 1.9-2 3.2-4.8 3.2-2.3 0-4-.8-4.9-2.2" />,
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
