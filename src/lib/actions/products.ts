@@ -15,8 +15,10 @@ import { productFormSchema, productIdSchema, type ProductFormValues } from "@/li
  * validates the input with Zod, and then writes AS the signed-in person, so
  * the database checks the role again (Row Level Security).
  *
- *   save      → the product_drafts row (a new product also gets a hidden "draft" product row)
- *   publish   → save, then publish_product() copies the draft to the live product
+ *   save      → stores the form, then publish_product() copies it to the live
+ *               product; the On/Off choice decides whether visitors see it
+ *               (a new product first gets a hidden "draft" product row)
+ *   on/off    → setProductLive(), the switch in the products list
  *   duplicate → a new draft product with a unique "-copy" web address
  *   delete    → removes the product (admins and owners only)
  */
@@ -28,6 +30,8 @@ export type ProductActionResult =
       message: string;
       notConnected?: boolean;
       fieldErrors?: Record<string, string>;
+      /** Set when a new product was created even though a later step failed. */
+      id?: string;
     };
 
 /** Turns Zod issues into { "price_options.0.name": "message" } for the form. */
@@ -134,40 +138,44 @@ async function storeDraft(
   return { ok: true, id: productId, created };
 }
 
-/** Save as draft: visitors keep seeing the published version. */
-export async function saveProductDraft(input: unknown): Promise<ProductActionResult> {
+const saveInputWithLive = z.object({ id: productIdSchema.nullable(), values: z.unknown(), live: z.boolean() });
+
+/**
+ * Save (the buttons Save / Save & Back / Save & Continue): the changes go
+ * straight to the product, and the On/Off choice decides whether visitors see
+ * it. Internally the form is stored as a draft and publish_product() copies it
+ * to the live product in one all-or-nothing step; a product that is Off is then
+ * set back to hidden.
+ */
+export async function saveProduct(input: unknown): Promise<ProductActionResult> {
   await requireRole("editor");
-  const checked = await checkProduct(input);
+  const outer = saveInputWithLive.safeParse(input);
+  if (!outer.success) return { ok: false, message: "Something went wrong. Please reload the page." };
+  const checked = await checkProduct({ id: outer.data.id, values: outer.data.values });
   if (!checked.ok) return checked.result;
+  const { live } = outer.data;
 
   const db = await createServerDb();
   const stored = await storeDraft(db, checked.id, checked.values);
   if (!stored.ok) return stored.result;
-  await log(db, stored.created ? "create" : "update", stored.id, checked.values.name);
-  return { ok: true, id: stored.id, message: "Saved as a draft. Visitors don't see these changes until you publish." };
-}
 
-/** Publish: the website shows these details. */
-export async function publishProduct(input: unknown): Promise<ProductActionResult> {
-  await requireRole("editor");
-  const checked = await checkProduct(input);
-  if (!checked.ok) return checked.result;
-
-  const db = await createServerDb();
-  const stored = await storeDraft(db, checked.id, checked.values);
-  if (!stored.ok) return stored.result;
-
-  // Copies the draft to the live product in one go, and records an old web address as a redirect.
   const { error } = await db.rpc("publish_product", { p_product_id: stored.id });
   if (error) {
-    const result = problem(error, "Publishing");
-    return stored.created && result.ok === false
-      ? { ...result, message: `${result.message} Your product was saved as a draft.` }
-      : result;
+    const result = problem(error, "Saving");
+    return stored.created && !result.ok ? { ...result, id: stored.id, message: `${result.message} The product was created but is not on the website yet.` } : result;
   }
+  if (!live) {
+    const { error: hideError } = await db.from("products").update({ status: "draft" }).eq("id", stored.id);
+    if (hideError) return problem(hideError, "Switching off");
+  }
+  await log(db, stored.created ? "create" : "update", stored.id, checked.values.name);
   updateTag(CACHE_TAGS.products);
   updateTag(CACHE_TAGS.redirects);
-  return { ok: true, id: stored.id, message: "Published. The website now shows these details." };
+  return {
+    ok: true,
+    id: stored.id,
+    message: live ? "Saved. The website shows these details now." : "Saved. The product is switched off, so visitors don't see it.",
+  };
 }
 
 /** "Polo Shirt" → a copy with a web address no other product uses. */

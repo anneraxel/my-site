@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import type { ImageData } from "@/lib/data/media";
@@ -11,13 +10,13 @@ import { productFormSchema, slugify, type ProductFormValues } from "@/lib/valida
 import {
   deleteProduct,
   duplicateProduct,
-  publishProduct,
-  saveProductDraft,
+  saveProduct,
   type ProductActionResult,
 } from "@/lib/actions/products";
 import { buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "./status-badge";
+import { OnOffSwitch } from "./on-off-switch";
 import { AdminIcon, type AdminIconName } from "./admin-icons";
 import { adminIconButton } from "./admin-table";
 import { ActionMessage, toneFor } from "./action-message";
@@ -63,13 +62,20 @@ function toFormState(v: ProductFormValues): FormState {
 /** Admin product form: add a new product or edit an existing one. */
 export function ProductEditor({ product, choices, tax, currencySymbol, canDelete }: ProductEditorProps) {
   const router = useRouter();
-  const isNew = product.id === null;
+  // The product's id once it exists (a new product gets one on its first save).
+  const [savedId, setSavedId] = useState<string | null>(product.id);
+  const isNew = savedId === null;
+  // On website: new products start On; existing ones keep their current state.
+  const [live, setLive] = useState(product.id === null || product.status === "published");
+  const [confirmLeave, setConfirmLeave] = useState<"reset" | "back" | null>(null);
   const [form, setForm] = useState<FormState>(() => toFormState(product.values));
   const [matrix, setMatrix] = useState<PriceMatrix>(() => toMatrix(product.values.price_options));
+  /** How the form looked at the last save (or when the page opened): what Reset goes back to. */
+  const [lastSaved, setLastSaved] = useState(() => ({ form: toFormState(product.values), matrix: toMatrix(product.values.price_options), live: product.id === null || product.status === "published" }));
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<ProductActionResult | null>(null);
-  const [busy, setBusy] = useState<"draft" | "publish" | "duplicate" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"save" | "back" | "continue" | "duplicate" | "delete" | null>(null);
   const [pending, startTransition] = useTransition();
   const [dirty, setDirty] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -109,7 +115,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
   const allImages = useWithUploaded(choices.images);
   const imagesById = useMemo(() => new Map(allImages.map((i) => [i.id, i])), [allImages]);
-  const slugTakenBy = choices.takenSlugs.find((t) => t.slug === form.slug && t.id !== product.id);
+  const slugTakenBy = choices.takenSlugs.find((t) => t.slug === form.slug && t.id !== savedId);
 
   /** What gets sent to the server, in the exact shape the form rules expect. */
   const values = (): unknown => ({
@@ -119,7 +125,11 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
     price_options: fromMatrix(matrix),
   });
 
-  const submit = (kind: "draft" | "publish") => {
+  /**
+   * Save, then: "save" stays here, "back" returns to the products list,
+   * "continue" opens the next tab.
+   */
+  const submit = (then: "save" | "back" | "continue") => {
     setResult(null);
     const local = productFormSchema.safeParse(values());
     if (!local.success) {
@@ -135,27 +145,55 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
       return;
     }
     setErrors({});
-    setBusy(kind);
+    setBusy(then);
     startTransition(async () => {
-      const input = { id: product.id, values: values() };
-      const r = kind === "draft" ? await saveProductDraft(input) : await publishProduct(input);
+      const r = await saveProduct({ id: savedId, values: values(), live });
       setResult(r);
       if (!r.ok && r.fieldErrors) showErrors(r.fieldErrors);
+      // A new product exists from now on (even if a later step failed): later saves update it.
+      if (r.id && savedId === null) {
+        setSavedId(r.id);
+        window.history.replaceState(null, "", `/admin/products/${r.id}`);
+      }
       if (r.ok) {
         setDirty(false);
-        if (isNew && r.id) router.replace(`/admin/products/${r.id}`);
-        else router.refresh();
+        setLastSaved({ form, matrix, live });
+        if (then === "back") router.push("/admin/products");
+        else {
+          if (then === "continue") {
+            const i = PRODUCT_TABS.findIndex((t) => t.id === tab);
+            if (i < PRODUCT_TABS.length - 1) setTab(PRODUCT_TABS[i + 1].id);
+          }
+          if (product.id !== null) router.refresh();
+        }
       }
       setBusy(null);
     });
   };
 
+  /** Puts every field back to how it was when the page opened (or was last saved). */
+  const resetForm = () => {
+    setForm(lastSaved.form);
+    setMatrix(lastSaved.matrix);
+    setLive(lastSaved.live);
+    setErrors({});
+    setResult(null);
+    setDirty(false);
+    setConfirmLeave(null);
+  };
+
+  const goBack = () => {
+    if (dirty) setConfirmLeave("back");
+    else router.push("/admin/products");
+  };
+
   const runOther = (kind: "duplicate" | "delete") => {
-    if (!product.id) return;
+    if (!savedId) return;
+    const id = savedId;
     setBusy(kind);
     setResult(null);
     startTransition(async () => {
-      const r = kind === "duplicate" ? await duplicateProduct(product.id) : await deleteProduct(product.id);
+      const r = kind === "duplicate" ? await duplicateProduct(id) : await deleteProduct(id);
       setResult(r);
       setBusy(null);
       setConfirmDelete(false);
@@ -213,55 +251,94 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
   return (
     <div>
-      <Link href="/admin/products" className="mb-3 inline-block text-sm font-bold text-primary hover:underline">
-        ← All products
-      </Link>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 font-heading text-2xl font-light text-primary sm:text-3xl">
-          {isNew ? "Add product" : "Product"}
-          {!isNew && (
-            <span className="ml-2 text-lg sm:text-xl">
-              <span aria-hidden="true">» </span>
-              {form.name || "Untitled product"}
-            </span>
-          )}
-        </h1>
-        {!isNew && <StatusBadge status={product.status} />}
-        {dirty && <span className="text-sm text-muted">Unsaved changes</span>}
-        {!isNew && (
-          <div className="ml-auto flex items-center gap-1">
-            {product.status === "published" && (
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit("save");
+        }}
+      >
+        {/* Title and buttons stay at the top while scrolling */}
+        <div className="z-30 -mx-4 mb-4 lg:sticky lg:top-16 border-b border-line bg-surface/95 px-4 pt-1 pb-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="min-w-0 font-heading text-2xl font-light text-primary sm:text-3xl">
+              {isNew ? "Add product" : "Product"}
+              {!isNew && (
+                <span className="ml-2 text-lg sm:text-xl">
+                  <span aria-hidden="true">» </span>
+                  {form.name || "Untitled product"}
+                </span>
+              )}
+            </h1>
+            {!isNew && product.status === "published" && (
               <a href={`/products/${product.values.slug}`} target="_blank" rel="noopener noreferrer" className={adminIconButton} title="View on website">
                 <AdminIcon name="globe" size={16} />
                 <span className="sr-only">View on website (opens in a new tab)</span>
               </a>
             )}
-            <button type="button" onClick={() => runOther("duplicate")} disabled={pending} className={`${adminIconButton} ${busy === "duplicate" ? "animate-pulse" : ""}`} title="Make a copy">
-              <AdminIcon name="copy" size={16} />
-              <span className="sr-only">{busy === "duplicate" ? "Making a copy…" : "Make a copy"}</span>
-            </button>
-            {canDelete && (
+            {!isNew && (
+              <button type="button" onClick={() => runOther("duplicate")} disabled={pending} className={`${adminIconButton} ${busy === "duplicate" ? "animate-pulse" : ""}`} title="Make a copy">
+                <AdminIcon name="copy" size={16} />
+                <span className="sr-only">{busy === "duplicate" ? "Making a copy…" : "Make a copy"}</span>
+              </button>
+            )}
+            {!isNew && canDelete && (
               <button type="button" onClick={() => setConfirmDelete(true)} disabled={pending} className={`${adminIconButton} hover:border-red-600 hover:text-red-600`} title="Delete">
                 <AdminIcon name="trash" size={16} />
                 <span className="sr-only">Delete</span>
               </button>
             )}
-          </div>
-        )}
-      </div>
-      {product.hasDraft && (
-        <p className="mb-4 rounded-[var(--radius-control)] bg-secondary-soft px-3 py-2 text-sm text-foreground">
-          You have saved changes that are <strong>not on the website yet</strong>. Click <strong>Publish</strong> to show them.
-        </p>
-      )}
 
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit("publish");
-        }}
-      >
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <span className="mr-1 flex items-center gap-2 text-sm font-bold text-foreground">
+                On website
+                <OnOffSwitch
+                  on={live}
+                  label="Show this product on the website"
+                  onToggle={() => {
+                    setLive((v) => !v);
+                    setDirty(true);
+                  }}
+                  onTitle="On: visitors see this product after you save"
+                  offTitle="Off: hidden from visitors after you save"
+                  width="w-auto"
+                />
+              </span>
+              <button type="submit" disabled={pending} aria-busy={busy === "save"} className={`${saveButton} bg-primary hover:bg-primary-strong`}>
+                <AdminIcon name="check" size={16} /> {busy === "save" ? "Saving…" : "Save"}
+              </button>
+              <button type="button" disabled={pending} aria-busy={busy === "back"} onClick={() => submit("back")} className={`${saveButton} bg-sky-600 hover:bg-sky-700`}>
+                <span aria-hidden="true">←</span> {busy === "back" ? "Saving…" : "Save & Back"}
+              </button>
+              <button type="button" disabled={pending} aria-busy={busy === "continue"} onClick={() => submit("continue")} className={`${saveButton} bg-sky-600 hover:bg-sky-700`}>
+                <span aria-hidden="true">→</span> {busy === "continue" ? "Saving…" : "Save & Continue"}
+              </button>
+              <button type="button" disabled={pending || !dirty} onClick={() => setConfirmLeave("reset")} className={plainButton}>
+                <span aria-hidden="true">↺</span> Reset
+              </button>
+              <button type="button" disabled={pending} onClick={goBack} className={plainButton}>
+                <span aria-hidden="true">‹</span> Back
+              </button>
+            </div>
+          </div>
+
+          <div aria-live="polite" className="mt-2 empty:hidden">
+            {result ? (
+              <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>
+            ) : errorCount > 0 ? (
+              <ActionMessage tone="error">Please fix the highlighted fields.</ActionMessage>
+            ) : dirty ? (
+              <p className="text-sm text-muted">You have unsaved changes.</p>
+            ) : null}
+          </div>
+        </div>
+
+        {product.hasDraft && (
+          <p className="mb-4 rounded-[var(--radius-control)] bg-secondary-soft px-3 py-2 text-sm text-foreground">
+            This product has changes saved earlier that are <strong>not on the website yet</strong>. Click <strong>Save</strong> to put them on the website.
+          </p>
+        )}
+
         <ProductTabBar tab={tab} onChange={setTab} errorCounts={errorCounts} />
 
         <div className="mt-6">
@@ -523,8 +600,8 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
                 <p className="text-xs text-muted">Last changed {new Date(product.updatedAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</p>
               )}
               <p className="text-xs text-muted">
-                <strong>Publish</strong> shows your changes on the website. <strong>Save as draft</strong> keeps them private until you
-                publish. Both buttons are in the bar at the bottom of the screen. To hide a published product, use its On/Off switch in the products list.
+                <strong>Save</strong> puts your changes on the website straight away when the product is switched <strong>On</strong> (top of the
+                screen). Switch it <strong>Off</strong> to hide it from visitors; your details stay saved.
               </p>
             </Card>
 
@@ -587,33 +664,20 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           </div>
         </div>
 
-        {/* Always-visible save bar */}
-        <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-line bg-background/95 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <div aria-live="polite" className="min-w-0 flex-1">
-              {result ? (
-                <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>
-              ) : errorCount > 0 ? (
-                <ActionMessage tone="error">Please fix the highlighted fields.</ActionMessage>
-              ) : (
-                <p className="text-sm text-muted">{dirty ? "You have unsaved changes." : "No unsaved changes."}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              disabled={pending}
-              aria-busy={busy === "draft"}
-              onClick={() => submit("draft")}
-              className={buttonClasses("outline", "md")}
-            >
-              {busy === "draft" ? "Saving…" : "Save as draft"}
-            </button>
-            <button type="submit" disabled={pending} aria-busy={busy === "publish"} className={buttonClasses("primary", "md")}>
-              {busy === "publish" ? "Publishing…" : "Publish"}
-            </button>
-          </div>
-        </div>
       </form>
+
+      <ConfirmDialog
+        open={confirmLeave !== null}
+        title={confirmLeave === "reset" ? "Undo your changes?" : "Leave without saving?"}
+        confirmLabel={confirmLeave === "reset" ? "Yes, undo changes" : "Yes, leave"}
+        danger
+        onConfirm={() => (confirmLeave === "reset" ? resetForm() : (setDirty(false), router.push("/admin/products")))}
+        onClose={() => setConfirmLeave(null)}
+      >
+        {confirmLeave === "reset"
+          ? "Everything you changed since the last save goes back to how it was."
+          : "The changes you made since the last save will be lost."}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmDelete}
@@ -776,3 +840,9 @@ function ProductTabBar({ tab, onChange, errorCounts }: { tab: ProductTab; onChan
     </div>
   );
 }
+
+/* Header buttons, like the reference design: solid coloured Save buttons and plain Reset / Back. */
+const saveButton =
+  "inline-flex h-9 items-center gap-1.5 rounded-[4px] px-3 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-60";
+const plainButton =
+  "inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-line bg-background px-3 text-sm font-bold text-muted hover:border-primary hover:text-primary disabled:opacity-50";

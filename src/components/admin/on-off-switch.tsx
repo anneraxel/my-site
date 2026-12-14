@@ -11,6 +11,7 @@ export function OnOffSwitch({
   onToggle,
   onTitle = "Shown on the website",
   offTitle = "Hidden from the website",
+  width = "w-28",
 }: {
   on: boolean;
   /** What the switch controls, for screen readers, e.g. "Show Apparel on the website". */
@@ -20,6 +21,8 @@ export function OnOffSwitch({
   onToggle: () => void;
   onTitle?: string;
   offTitle?: string;
+  /** Width of the clickable area; w-28 lines the switch up under a column heading. */
+  width?: string;
 }) {
   return (
     <button
@@ -31,7 +34,7 @@ export function OnOffSwitch({
       onClick={onToggle}
       disabled={disabled}
       title={on ? onTitle : offTitle}
-      className="group flex w-28 shrink-0 items-center justify-center disabled:opacity-60"
+      className={`group flex ${width} shrink-0 items-center justify-center disabled:opacity-60`}
     >
       <span className={`relative h-6 w-12 rounded-full text-white transition-colors ${on ? "bg-emerald-500" : "bg-red-500"} ${busy ? "animate-pulse" : ""}`}>
         <AdminIcon name={on ? "check" : "cross"} size={14} strokeWidth={3} className={`absolute top-[5px] ${on ? "left-1.5" : "right-1.5"}`} />
