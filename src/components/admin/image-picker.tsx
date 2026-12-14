@@ -17,7 +17,8 @@ import { uploadPictures } from "./upload-pictures";
 let uploadedNow: ImageData[] = [];
 const NONE: ImageData[] = [];
 const listeners = new Set<() => void>();
-function rememberUploaded(images: ImageData[]) {
+/** Adds freshly uploaded pictures to every picture list on the page. */
+export function rememberUploaded(images: ImageData[]) {
   uploadedNow = [...images, ...uploadedNow];
   listeners.forEach((l) => l());
 }

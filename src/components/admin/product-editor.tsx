@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import type { ImageData } from "@/lib/data/media";
@@ -13,7 +12,6 @@ import {
   saveProduct,
   type ProductActionResult,
 } from "@/lib/actions/products";
-import { buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "./status-badge";
 import { OnOffSwitch } from "./on-off-switch";
@@ -22,7 +20,8 @@ import { adminIconButton } from "./admin-table";
 import { ActionMessage, toneFor } from "./action-message";
 import { RichTextEditor } from "./rich-text-editor";
 import { SpecRows } from "./spec-rows";
-import { ImagePickerDialog, useWithUploaded } from "./image-picker";
+import { useWithUploaded } from "./image-picker";
+import { ProductPictures } from "./product-pictures";
 import { PriceMatrixEditor, fromMatrix, toMatrix, type PriceMatrix } from "./price-matrix";
 
 export interface ProductEditorProps {
@@ -78,9 +77,6 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const [busy, setBusy] = useState<"save" | "back" | "continue" | "duplicate" | "delete" | null>(null);
   const [pending, startTransition] = useTransition();
   const [dirty, setDirty] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  /** Which picture is being swapped for another one (keeps its place in the order). */
-  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tab, setTab] = useState<ProductTab>("details");
 
@@ -220,13 +216,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const childrenOf = (name: string) => choices.categories.filter((c) => c.parentName === name);
 
   /* ---- pictures ---- */
-  const moveImage = (index: number, dir: -1 | 1) => {
-    const to = index + dir;
-    if (to < 0 || to >= form.images.length) return;
-    const next = [...form.images];
-    [next[index], next[to]] = [next[to], next[index]];
-    set("images", next);
-  };
+
 
   /* ---- details (specs) ---- */
   const input = (name: keyof FormState) =>
@@ -455,94 +445,14 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           <div role="tabpanel" id={`tab-pictures`} aria-labelledby={`tab-pictures-button`} hidden={tab !== "pictures"} className="space-y-6">
             <Card
               title="Pictures"
-              description="The first picture is the main one, shown on product cards. Use the arrows to change the order, and Replace to swap a picture without changing its place."
+              description="The first picture is the main one, shown on product cards. Drag pictures to change their order, or drop a file on a picture to replace it."
             >
-              {form.images.length === 0 ? (
-                <p className="rounded-[var(--radius-control)] border border-dashed border-line p-6 text-center text-sm text-muted">
-                  No pictures yet.
-                </p>
-              ) : (
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {form.images.map((img, i) => {
-                    const media = imagesById.get(img.media_id);
-                    return (
-                      <li key={img.media_id} className="rounded-[var(--radius-control)] border border-line p-2">
-                        <div className="relative aspect-square overflow-hidden rounded bg-surface">
-                          {media && <Image src={media.src} alt="" fill sizes="200px" unoptimized={media.isSvg} className="object-contain" />}
-                          {i === 0 && (
-                            <span className="absolute top-1 left-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-on-secondary">
-                              Main picture
-                            </span>
-                          )}
-                        </div>
-                        <label className="mt-2 block text-xs font-bold text-foreground">
-                          Description (for Google and screen readers)
-                          <input
-                            value={img.alt_text}
-                            placeholder={media?.alt || "e.g. Navy polo shirt with embroidered logo"}
-                            onChange={(e) =>
-                              set(
-                                "images",
-                                form.images.map((x, j) => (j === i ? { ...x, alt_text: e.target.value } : x)),
-                              )
-                            }
-                            className="mt-1 h-9 w-full rounded-[var(--radius-control)] border border-line px-2 text-xs font-normal"
-                          />
-                        </label>
-                        <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-                          <SmallButton onClick={() => moveImage(i, -1)} disabled={i === 0} label={`Move picture ${i + 1} earlier`}>
-                            ←
-                          </SmallButton>
-                          <SmallButton onClick={() => moveImage(i, 1)} disabled={i === form.images.length - 1} label={`Move picture ${i + 1} later`}>
-                            →
-                          </SmallButton>
-                          <span className="ml-auto flex gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setReplaceIndex(i)}
-                              className="rounded px-2 py-1 font-bold text-primary hover:bg-primary-soft"
-                            >
-                              Replace<span className="sr-only"> picture {i + 1}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => set("images", form.images.filter((_, j) => j !== i))}
-                              className="rounded px-2 py-1 font-bold text-red-700 hover:bg-red-50"
-                            >
-                              Remove<span className="sr-only"> picture {i + 1}</span>
-                            </button>
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {errorText("images")}
-              <button type="button" onClick={() => setPickerOpen(true)} className={buttonClasses("outline", "sm")}>
-                + Add picture
-              </button>
-              <ImagePickerDialog
-                open={pickerOpen}
-                images={choices.images}
-                uploadFolder="products"
-                selectedIds={form.images.map((i) => i.media_id)}
-                onPick={(img) => set("images", [...form.images, { media_id: img.id, alt_text: "" }])}
-                onClose={() => setPickerOpen(false)}
-              />
-              <ImagePickerDialog
-                open={replaceIndex !== null}
-                title={replaceIndex === 0 ? "Choose the new main picture" : `Choose the new picture ${(replaceIndex ?? 0) + 1}`}
-                images={choices.images}
-                uploadFolder="products"
-                selectedIds={form.images.map((i) => i.media_id)}
-                onPick={(img) => {
-                  if (replaceIndex === null) return;
-                  // Same place in the order; the description is cleared because it described the old picture.
-                  set("images", form.images.map((x, j) => (j === replaceIndex ? { media_id: img.id, alt_text: "" } : x)));
-                  setReplaceIndex(null);
-                }}
-                onClose={() => setReplaceIndex(null)}
+              <ProductPictures
+                pictures={form.images}
+                imagesById={imagesById}
+                libraryImages={choices.images}
+                error={errors.images}
+                onChange={(images) => set("images", images)}
               />
             </Card>
           </div>
@@ -714,20 +624,6 @@ function Required() {
   );
 }
 
-function SmallButton({ onClick, disabled, label, children }: { onClick: () => void; disabled: boolean; label: string; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className="rounded px-2 py-1 font-bold text-primary hover:bg-primary-soft disabled:opacity-30"
-    >
-      {children}
-    </button>
-  );
-}
 
 function CategoryCheck({
   id,
