@@ -323,12 +323,21 @@ function Row({
   const { result, busy, pending, run } = useAdminAction();
   const [visible, setVisible] = useState(row.isVisible);
   const [confirming, setConfirming] = useState(false);
+  const [deletedMessage, setDeletedMessage] = useState<string | null>(null);
   const hasImage = row.image !== undefined;
 
   const toggle = () =>
     run("visible", () => a.setVisible({ id: row.id, is_visible: !visible }), (r) => {
       if (r.ok) setVisible(!visible);
     });
+
+  if (deletedMessage) {
+    return (
+      <p className={`py-3 pr-4 text-sm text-muted ${sub ? "pl-12" : "pl-4"}`} role="status">
+        {deletedMessage}
+      </p>
+    );
+  }
 
   return (
     <div className={`flex flex-wrap items-center gap-3 py-3 pr-4 hover:bg-primary-soft ${sub ? (ordering ? "pl-10" : "pl-12") : "pl-4"}`}>
@@ -393,7 +402,8 @@ function Row({
             )}
             </div>
           </div>
-          {result && (
+          {/* The switch itself shows when hiding/showing worked, so only problems get a message. */}
+          {result && !result.ok && (
             <div className="max-w-sm">
               <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>
             </div>
@@ -406,7 +416,12 @@ function Row({
         confirmLabel="Yes, delete"
         danger
         busy={busy === "delete"}
-        onConfirm={() => run("delete", () => a.remove(row.id), () => setConfirming(false))}
+        onConfirm={() =>
+          run("delete", () => a.remove(row.id), (r) => {
+            setConfirming(false);
+            if (r.ok) setDeletedMessage(r.message);
+          })
+        }
         onClose={() => setConfirming(false)}
       >
         {deleteNote}
