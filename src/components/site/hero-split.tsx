@@ -182,12 +182,22 @@ export function HeroSplit({
                 ))}
               </div>
             )}
-            {(active.caption || active.captionText) && (
-              <p aria-live={rotates && !paused ? "off" : "polite"} className="text-sm text-muted">
-                {active.caption && <strong className="text-foreground">{active.caption}</strong>}
-                {active.caption && active.captionText && " · "}
-                {active.captionText}
-              </p>
+            {/* Every caption sits in the same spot, so the area is always as
+                tall as the longest one and the banner never changes height. */}
+            {slides.some((slide) => slide.caption || slide.captionText) && (
+              <div aria-live={rotates && !paused ? "off" : "polite"} className="grid min-w-0 flex-1 text-sm text-muted">
+                {slides.map((slide, i) => (
+                  <p
+                    key={i}
+                    aria-hidden={i !== current}
+                    className={`[grid-area:1/1] text-center lg:text-right ${i === current ? "" : "invisible"}`}
+                  >
+                    {slide.caption && <strong className="text-foreground">{slide.caption}</strong>}
+                    {slide.caption && slide.captionText && " · "}
+                    {slide.captionText}
+                  </p>
+                ))}
+              </div>
             )}
           </div>
         </div>

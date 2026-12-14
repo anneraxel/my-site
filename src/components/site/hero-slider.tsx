@@ -19,8 +19,8 @@ export interface HeroSlide {
 
 /**
  * Banner slider. A single slide is a still banner. With several slides it
- * rotates every few seconds, pauses while hovered or focused, and does not
- * move at all for visitors who have turned off animations on their device.
+ * changes by itself every few seconds; visitors can pause it with the
+ * button beside the dots.
  */
 export function HeroSlider({
   slides,
@@ -38,8 +38,10 @@ export function HeroSlider({
     <section
       aria-roledescription={many ? "carousel" : undefined}
       aria-label="Featured"
-      className="relative overflow-hidden rounded-[var(--radius-card)] bg-primary-soft"
+      className="relative grid overflow-hidden rounded-[var(--radius-card)] bg-primary-soft"
     >
+      {/* All slides share one spot, so the banner keeps the height of the
+          tallest picture instead of jumping when the slide changes. */}
       {slides.map((slide, i) => (
         <div
           key={`${slide.image.id}-${i}`}
@@ -47,7 +49,7 @@ export function HeroSlider({
           aria-label={many ? `${i + 1} of ${slides.length}` : undefined}
           aria-hidden={i !== current}
           inert={i !== current}
-          className={i === current ? "relative" : "absolute inset-0 opacity-0"}
+          className={`flex items-center [grid-area:1/1] *:w-full ${i === current ? "" : "invisible"}`}
         >
           <SlideContent slide={slide} priority={priority && i === 0} />
         </div>
