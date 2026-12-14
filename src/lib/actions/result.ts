@@ -1,11 +1,12 @@
 import type { z } from "zod";
+import type { ImageData } from "@/lib/data/media";
 
 /**
  * Shared shape for every admin action's answer, so the admin screens can show
  * one consistent success / not-connected / error message.
  */
 export type ActionResult =
-  | { ok: true; message: string; id?: string }
+  | { ok: true; message: string; id?: string; images?: ImageData[] }
   | { ok: false; message: string; notConnected?: boolean; fieldErrors?: Record<string, string> };
 
 /** Phase 3: checks passed, but there is no database yet. */

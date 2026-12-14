@@ -5,7 +5,7 @@ import { useId, useState, useTransition, type ReactNode } from "react";
 import type { ImageData } from "@/lib/data/media";
 import type { ActionResult } from "@/lib/actions/result";
 import { buttonClasses } from "@/components/ui/button";
-import { ImagePickerDialog } from "./image-picker";
+import { ImagePickerDialog, useWithUploaded } from "./image-picker";
 
 /** Shared admin form pieces: labelled fields with hints and error messages. */
 
@@ -219,7 +219,8 @@ export function ImageField({
   error?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const chosen = images.find((i) => i.id === value) ?? null;
+  const allImages = useWithUploaded(images);
+  const chosen = allImages.find((i) => i.id === value) ?? null;
   return (
     <div>
       <p className="text-sm font-bold text-foreground">{label}</p>

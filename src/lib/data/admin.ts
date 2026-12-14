@@ -19,7 +19,8 @@ import {
   sampleEnquiryItems,
   sampleActivity,
 } from "./sample";
-import type { EnquiryStatus } from "@/lib/types";
+import type { EnquiryStatus, MediaRow } from "@/lib/types";
+import { createServerDb } from "@/lib/supabase/server";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth-roles";
 import type { ContentStatus } from "@/lib/types";
 import type { ProductFormValues } from "@/lib/validation/product";
@@ -216,7 +217,7 @@ export async function getProductFormChoices(): Promise<ProductFormChoices> {
       .sort((a, b) => a.position - b.position)
       .map((c) => ({ id: c.id, name: c.name, parentName: name(c.parent_id) })),
     collections: sampleTags.map((t) => ({ id: t.id, name: t.name })),
-    images: sampleMedia.filter((m) => m.mime_type.startsWith("image/")).map((m) => toImageData(m)),
+    images: (await mediaRows()).map((m) => toImageData(m)),
     takenSlugs: sampleProducts.map((p) => ({ id: p.id, slug: p.slug })),
   };
 }
@@ -358,6 +359,18 @@ export async function getTakenSlugs(kind: "category" | "collection"): Promise<{ 
 /* Media library                                                       */
 /* ------------------------------------------------------------------ */
 
+/** Every picture in the media library, newest first (read from Supabase as the signed-in person). */
+async function mediaRows(): Promise<MediaRow[]> {
+  const db = await createServerDb();
+  const { data, error } = await db
+    .from("media")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .order("storage_path");
+  if (error) throw new Error(`Could not read the media library: ${error.message}`);
+  return data as MediaRow[];
+}
+
 export interface MediaUse {
   label: string;
   href: string;
@@ -396,7 +409,7 @@ export interface AdminMediaItem extends ImageData {
 
 export async function getAdminMedia(filters: { q?: string; folder?: string } = {}): Promise<AdminMediaItem[]> {
   const q = (filters.q ?? "").trim().toLowerCase();
-  const rows = sampleMedia
+  const rows = (await mediaRows())
     .filter((m) => !filters.folder || m.folder === filters.folder)
     .filter((m) => !q || `${m.file_name} ${m.alt_text}`.toLowerCase().includes(q));
   return Promise.all(
@@ -412,11 +425,11 @@ export async function getAdminMedia(filters: { q?: string; folder?: string } = {
 }
 
 export async function getMediaFolders(): Promise<string[]> {
-  return [...new Set(sampleMedia.map((m) => m.folder))].sort();
+  return [...new Set((await mediaRows()).map((m) => m.folder))].sort();
 }
 
 export async function getAdminMediaItem(id: string): Promise<(AdminMediaItem & { usedIn: MediaUse[] }) | null> {
-  const m = sampleMedia.find((x) => x.id === id);
+  const m = (await mediaRows()).find((x) => x.id === id);
   if (!m) return null;
   const usedIn = await mediaUsage(id);
   return {
@@ -433,7 +446,7 @@ export async function getAdminMediaItem(id: string): Promise<(AdminMediaItem & {
 
 /** All pictures, for picture pickers. */
 export async function getImageChoices(): Promise<ImageData[]> {
-  return sampleMedia.filter((m) => m.mime_type.startsWith("image/")).map((m) => toImageData(m));
+  return (await mediaRows()).map((m) => toImageData(m));
 }
 
 /* ------------------------------------------------------------------ */

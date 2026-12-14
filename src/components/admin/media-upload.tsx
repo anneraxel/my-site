@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { uploadMedia } from "@/lib/actions/media";
+import { useRouter } from "next/navigation";
 import { checkUploadFile, FOLDER_PATTERN } from "@/lib/validation/catalog";
 import { buttonClasses } from "@/components/ui/button";
 import { ActionMessage, toneFor } from "./action-message";
 import { useAdminAction } from "./form-fields";
+import { uploadPictures } from "./upload-pictures";
 
 /** Drop or choose pictures to upload. Files are checked here and again on the server. */
 export function MediaUpload({ folders }: { folders: string[] }) {
@@ -15,6 +16,7 @@ export function MediaUpload({ folders }: { folders: string[] }) {
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const { result, busy, pending, run } = useAdminAction();
+  const router = useRouter();
 
   const choose = (list: FileList | null) => {
     const picked = [...(list ?? [])];
@@ -26,10 +28,14 @@ export function MediaUpload({ folders }: { folders: string[] }) {
   const upload = () => {
     if (files.length === 0) return setLocalError("Please choose at least one picture.");
     if (!FOLDER_PATTERN.test(folder)) return setLocalError("The folder name can only use small letters, numbers and dashes.");
-    const data = new FormData();
-    files.forEach((f) => data.append("files", f));
-    data.set("folder", folder);
-    run("upload", () => uploadMedia(data));
+    if (files.length > 20) return setLocalError("Please upload at most 20 pictures at a time.");
+    run("upload", () => uploadPictures(files, folder), (r) => {
+      if (r.ok) {
+        setFiles([]);
+        if (input.current) input.current.value = "";
+      }
+      router.refresh(); // show the new pictures in the library below
+    });
   };
 
   return (

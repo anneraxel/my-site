@@ -20,7 +20,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "./status-badge";
 import { ActionMessage, toneFor } from "./action-message";
 import { RichTextEditor } from "./rich-text-editor";
-import { ImagePickerDialog } from "./image-picker";
+import { ImagePickerDialog, useWithUploaded } from "./image-picker";
 import { PriceMatrixEditor, fromMatrix, toMatrix, type PriceMatrix } from "./price-matrix";
 
 export interface ProductEditorProps {
@@ -91,7 +91,8 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
     setDirty(true);
   };
 
-  const imagesById = useMemo(() => new Map(choices.images.map((i) => [i.id, i])), [choices.images]);
+  const allImages = useWithUploaded(choices.images);
+  const imagesById = useMemo(() => new Map(allImages.map((i) => [i.id, i])), [allImages]);
   const slugTakenBy = choices.takenSlugs.find((t) => t.slug === form.slug && t.id !== product.id);
 
   /** What gets sent to the server, in the exact shape the form rules expect. */
@@ -362,11 +363,12 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
             )}
             {errorText("images")}
             <button type="button" onClick={() => setPickerOpen(true)} className={buttonClasses("outline", "sm")}>
-              + Add picture from media library
+              + Add picture
             </button>
             <ImagePickerDialog
               open={pickerOpen}
               images={choices.images}
+              uploadFolder="products"
               selectedIds={form.images.map((i) => i.media_id)}
               onPick={(img) => set("images", [...form.images, { media_id: img.id, alt_text: "" }])}
               onClose={() => setPickerOpen(false)}
@@ -375,6 +377,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
               open={replaceIndex !== null}
               title={replaceIndex === 0 ? "Choose the new main picture" : `Choose the new picture ${(replaceIndex ?? 0) + 1}`}
               images={choices.images}
+              uploadFolder="products"
               selectedIds={form.images.map((i) => i.media_id)}
               onPick={(img) => {
                 if (replaceIndex === null) return;
