@@ -323,9 +323,7 @@ create table public.product_drafts (
 
 create table public.pages (
   id               uuid primary key default gen_random_uuid(),
-  slug             public.slug not null unique check (slug not in (
-                     'admin','api','auth','login','preview','products','category',
-                     'collections','search','enquiry','sitemap','robots')),
+  slug             public.slug not null unique,
   title            text not null check (char_length(title) between 1 and 200),
   is_system        boolean not null default false,  -- home/contact: can't be deleted or renamed
   status           public.content_status not null default 'draft',
@@ -339,7 +337,13 @@ create table public.pages (
   updated_by       uuid references public.profiles (id) on delete set null default auth.uid(),
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now(),
-  check (status <> 'published' or published_at is not null)
+  check (status <> 'published' or published_at is not null),
+  -- Pages the owner adds can't take addresses the website itself uses.
+  -- Built-in pages (home, contact, products) are allowed: the "products"
+  -- page holds the sections shown on /products.
+  check (is_system or slug not in (
+    'admin','api','auth','login','preview','products','category',
+    'collections','search','enquiry','sitemap','robots'))
 );
 
 -- Draft shape: { title, slug, seo_title, seo_description, og_image_id, blocks: [...] }
