@@ -59,6 +59,15 @@ export interface AdminProductListItem {
   category: string;
   cover: ImageData | null;
   updatedAt: string;
+  /** The first few "Product details" rows (e.g. Sizes: S/M/L/XL). */
+  specs: { label: string; value: string }[];
+  minOrderQty: number | null;
+  leadTime: string;
+  /** How many Instant Price Quote options the product has. */
+  priceOptionCount: number;
+  /** Names of the collections it is in (e.g. Best Sellers). */
+  collections: string[];
+  isFeatured: boolean;
 }
 
 export interface AdminProductFilters {
@@ -103,6 +112,19 @@ export async function getAdminProducts(filters: AdminProductFilters = {}): Promi
         category: d.categories.find((c) => c.id === primary?.category_id)?.name ?? "",
         cover: coverFor(d, p.id),
         updatedAt: p.updated_at,
+        specs: d.productSpecs
+          .filter((s) => s.product_id === p.id)
+          .sort((a, b) => a.position - b.position)
+          .slice(0, 3)
+          .map((s) => ({ label: s.label, value: s.value })),
+        minOrderQty: p.min_order_qty,
+        leadTime: p.lead_time ?? "",
+        priceOptionCount: d.productPriceOptions.filter((o) => o.product_id === p.id).length,
+        collections: d.productTags
+          .filter((pt) => pt.product_id === p.id)
+          .map((pt) => d.tags.find((t) => t.id === pt.tag_id)?.name)
+          .filter((n): n is string => Boolean(n)),
+        isFeatured: p.is_featured,
       };
     })
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name, "en", { numeric: true }));

@@ -119,17 +119,20 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
         </div>
       ) : (
         <div className="overflow-x-auto p-4 pt-3">
-          <table className={`${adminTable.table} min-w-[44rem]`}>
+          <table className={`${adminTable.table} min-w-[56rem]`}>
             <thead>
               <tr className={adminTable.headRow}>
-                <th scope="col" className={adminTable.th}>
-                  Product
+                <th scope="col" className={`${adminTable.th} w-px text-center`}>
+                  #
+                </th>
+                <th scope="col" className={`${adminTable.th} w-px`}>
+                  Picture
                 </th>
                 <th scope="col" className={adminTable.th}>
-                  Category
+                  Product details
                 </th>
                 <th scope="col" className={adminTable.th}>
-                  Price from
+                  Settings
                 </th>
                 <th scope="col" className={`${adminTable.th} w-px text-center`}>
                   On website
@@ -140,35 +143,54 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => (
-                <tr key={p.id} className={adminTable.row}>
+              {products.map((p, i) => (
+                <tr key={p.id} className={`${adminTable.row} align-top`}>
+                  <td className={`${adminTable.td} text-center text-muted`}>{i + 1}</td>
                   <td className={adminTable.td}>
-                    <div className="flex items-center gap-3">
-                      <div className="relative size-12 shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface">
-                        {p.cover && (
-                          <Image src={p.cover.src} alt="" fill sizes="48px" unoptimized={p.cover.isSvg} className="object-contain" />
-                        )}
-                      </div>
-                      <div>
-                        <Link href={`/admin/products/${p.id}`} className="font-bold text-foreground hover:text-primary hover:underline">
-                          {p.name}
-                        </Link>
-                        <p className="text-xs text-muted">
-                          {p.code || "No code"}
-                          {p.badge && <span className="ml-2 rounded-full bg-secondary px-1.5 py-0.5 font-bold text-on-secondary">{p.badge}</span>}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className={`${adminTable.td} text-foreground`}>{p.category || <span className="text-muted">None</span>}</td>
-                  <td className={`${adminTable.td} text-foreground`}>
-                    {p.priceFrom != null ? formatPrice(p.priceFrom, settings.currency) : <span className="text-muted">Request a quote</span>}
+                    <Link
+                      href={`/admin/products/${p.id}?tab=pictures`}
+                      className="relative block size-20 overflow-hidden border border-line bg-surface hover:border-primary"
+                      title="Pictures"
+                    >
+                      {p.cover ? (
+                        <Image src={p.cover.src} alt="" fill sizes="80px" unoptimized={p.cover.isSvg} className="object-contain" />
+                      ) : (
+                        <span className="flex size-full items-center justify-center text-muted">
+                          <AdminIcon name="image" />
+                        </span>
+                      )}
+                      <span className="sr-only">Pictures of {p.name}</span>
+                    </Link>
                   </td>
                   <td className={adminTable.td}>
+                    <Link href={`/admin/products/${p.id}`} className="font-bold text-primary hover:underline">
+                      {p.name}
+                    </Link>
+                    {p.badge && (
+                      <span className="ml-2 rounded-full bg-secondary px-1.5 py-0.5 text-xs font-bold text-on-secondary">{p.badge}</span>
+                    )}
+                    <dl className="mt-1 space-y-0.5 text-xs">
+                      <DetailLine label="Category" value={p.category} empty="None" />
+                      <DetailLine label="Code" value={p.code} empty="None" />
+                      {p.specs.map((s) => (
+                        <DetailLine key={s.label} label={s.label} value={s.value} />
+                      ))}
+                    </dl>
+                  </td>
+                  <td className={adminTable.td}>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                      <SettingLine label="Price from" value={p.priceFrom != null ? formatPrice(p.priceFrom, settings.currency) : "Request a quote"} />
+                      <SettingLine label="Minimum order" value={p.minOrderQty != null ? String(p.minOrderQty) : "None"} />
+                      <SettingLine label="Instant price quote" value={p.priceOptionCount > 0 ? "Yes" : "No"} />
+                      <SettingLine label="Collections" value={p.collections.join(", ") || "None"} />
+                      <SettingLine label="Featured" value={p.isFeatured ? "Yes" : "No"} />
+                    </dl>
+                  </td>
+                  <td className={`${adminTable.td} align-middle`}>
                     <ProductLiveSwitch id={p.id} name={p.name} status={p.status} />
                   </td>
-                  <td className={adminTable.td}>
-                    <ProductRowActions id={p.id} name={p.name} canDelete={canDelete} />
+                  <td className={`${adminTable.td} align-middle`}>
+                    <ProductRowActions id={p.id} name={p.name} slug={p.slug} status={p.status} canDelete={canDelete} />
                   </td>
                 </tr>
               ))}
@@ -177,5 +199,26 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
         </div>
       )}
     </div>
+  );
+}
+
+/** One "Label: value" line under the product name. */
+function DetailLine({ label, value, empty }: { label: string; value: string; empty?: string }) {
+  if (!value && !empty) return null;
+  return (
+    <div className="flex gap-1">
+      <dt className="text-muted">{label}:</dt>
+      <dd className={value ? "text-foreground" : "text-muted"}>{value || empty}</dd>
+    </div>
+  );
+}
+
+/** One "Label : value" line in the Settings column. */
+function SettingLine({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <dt className="text-right font-bold text-foreground">{label} :</dt>
+      <dd className="text-foreground">{value}</dd>
+    </>
   );
 }

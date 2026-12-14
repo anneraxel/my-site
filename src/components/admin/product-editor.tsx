@@ -23,6 +23,7 @@ import { SpecRows } from "./spec-rows";
 import { useWithUploaded } from "./image-picker";
 import { ProductPictures } from "./product-pictures";
 import { PriceMatrixEditor, fromMatrix, toMatrix, type PriceMatrix } from "./price-matrix";
+import type { ProductTab } from "@/lib/admin/product-tabs";
 
 export interface ProductEditorProps {
   product: {
@@ -42,6 +43,8 @@ export interface ProductEditorProps {
   tax: TaxSettings;
   currencySymbol: string;
   canDelete: boolean;
+  /** Which tab to open first (from ?tab=… in the address). */
+  initialTab?: ProductTab;
 }
 
 /** Text boxes keep what was typed; numbers are converted when saving. */
@@ -59,7 +62,7 @@ function toFormState(v: ProductFormValues): FormState {
 }
 
 /** Admin product form: add a new product or edit an existing one. */
-export function ProductEditor({ product, choices, tax, currencySymbol, canDelete }: ProductEditorProps) {
+export function ProductEditor({ product, choices, tax, currencySymbol, canDelete, initialTab }: ProductEditorProps) {
   const router = useRouter();
   // The product's id once it exists (a new product gets one on its first save).
   const [savedId, setSavedId] = useState<string | null>(product.id);
@@ -78,7 +81,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const [pending, startTransition] = useTransition();
   const [dirty, setDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [tab, setTab] = useState<ProductTab>("details");
+  const [tab, setTab] = useState<ProductTab>(initialTab ?? "details");
 
   /** Shows the errors, and opens the first tab that has one if the current tab has none. */
   const showErrors = (errs: Record<string, string>) => {
@@ -668,7 +671,6 @@ function withoutKey(errors: Record<string, string>, key: string): Record<string,
 
 /* ---------------- tabs ---------------- */
 
-type ProductTab = "details" | "description" | "pictures" | "price" | "settings" | "google";
 
 /** The tabs, their icons, and which form fields live on each (to count errors per tab). */
 const PRODUCT_TABS: { id: ProductTab; label: string; icon: AdminIconName; fields: string[] }[] = [
