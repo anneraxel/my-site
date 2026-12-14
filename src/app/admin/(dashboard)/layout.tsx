@@ -1,12 +1,14 @@
+import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole, roleAtLeast, ROLE_LABELS } from "@/lib/auth";
 import { ADMIN_NAV, ADMIN_SHORTCUTS } from "@/lib/admin/nav";
 import { getBranding } from "@/lib/data/settings";
-import { signOut } from "@/lib/actions/admin-session";
+import { getEnquiryStatusCounts } from "@/lib/data/admin";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminIcon } from "@/components/admin/admin-icons";
+import { AdminUserMenu } from "@/components/admin/admin-user-menu";
 
 /** Signed-in admin area: sidebar, top bar, and the "not connected" notice. */
 export default function DashboardLayout({ children }: LayoutProps<"/admin">) {
@@ -37,50 +39,66 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
     </Link>
   );
 
+  const isAdmin = roleAtLeast(session.role, "admin");
+  const newEnquiries = isAdmin ? (await getEnquiryStatusCounts()).new : 0;
+  const iconLink = "relative flex size-10 items-center justify-center rounded-full hover:bg-white/10";
+
   const topBar = (
     <>
-      <p className="hidden rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-on-primary md:block">
-        {/* PHASE 4 IN PROGRESS: remove once every admin screen reads and saves to Supabase. */}
-        Being connected: products and picture uploads save for real; other screens don&apos;t save yet
-      </p>
-      <div className="ml-auto flex items-center gap-2 sm:gap-4">
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden items-center gap-1.5 text-sm font-bold text-on-primary hover:underline sm:inline-flex"
-        >
-          View website <AdminIcon name="external" size={16} />
-          <span className="sr-only">(opens in a new tab)</span>
+      <Form action="/admin/search" role="search" className="hidden min-w-0 flex-1 sm:block sm:max-w-md">
+        <label className="relative block">
+          <span className="sr-only">Search the admin</span>
+          <AdminIcon name="search" size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            name="q"
+            maxLength={100}
+            placeholder="Search products, pictures, pages…"
+            className="h-10 w-full rounded-[4px] border-0 bg-white pr-3 pl-10 text-sm font-normal text-foreground placeholder:text-muted"
+          />
+        </label>
+      </Form>
+      <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <Link href="/admin/search" className={`${iconLink} sm:hidden`} title="Search">
+          <AdminIcon name="search" size={20} />
+          <span className="sr-only">Search the admin</span>
+        </Link>
+        <a href="/" target="_blank" rel="noopener noreferrer" className={iconLink} title="View website">
+          <AdminIcon name="globe" size={20} />
+          <span className="sr-only">View website (opens in a new tab)</span>
         </a>
-        <div className="flex items-center gap-2 text-right leading-tight sm:border-l sm:border-white/25 sm:pl-4">
-          <div>
-            <p className="text-sm">
-              <span className="hidden opacity-80 sm:inline">Welcome, </span>
-              <span className="font-bold">{session.name}</span>
-            </p>
-            <p className="text-xs opacity-80">{ROLE_LABELS[session.role]}</p>
-          </div>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15" aria-hidden="true">
-            <AdminIcon name="user" size={18} />
-          </span>
-        </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/40 px-3 py-2 text-sm font-bold text-on-primary hover:bg-white/10"
+        {isAdmin && (
+          <Link
+            href="/admin/enquiries?status=new"
+            className={iconLink}
+            title={newEnquiries ? `${newEnquiries} new ${newEnquiries === 1 ? "enquiry" : "enquiries"}` : "No new enquiries"}
           >
-            <AdminIcon name="logout" size={16} />
-            <span className="hidden sm:inline">Sign out</span>
-            <span className="sr-only sm:hidden">Sign out</span>
-          </button>
-        </form>
+            <AdminIcon name="bell" size={20} />
+            {newEnquiries > 0 && (
+              <span className="absolute top-1 right-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[11px] leading-[18px] font-bold text-white">
+                {newEnquiries > 99 ? "99+" : newEnquiries}
+              </span>
+            )}
+            <span className="sr-only">
+              {newEnquiries ? `${newEnquiries} new ${newEnquiries === 1 ? "enquiry" : "enquiries"}` : "No new enquiries"}
+            </span>
+          </Link>
+        )}
+        <span className="mx-1 hidden h-8 border-l border-white/25 sm:block" aria-hidden="true" />
+        <AdminUserMenu name={session.name} email={session.email} role={ROLE_LABELS[session.role]} canSeeActivity={isAdmin} />
       </div>
     </>
   );
 
+  const notice = (
+    <p className="rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-foreground">
+      {/* PHASE 4 IN PROGRESS: remove once every admin screen reads and saves to Supabase. */}
+      Being connected: products and picture uploads save for real; other screens don&apos;t save yet
+    </p>
+  );
+
   return (
-    <AdminShell brand={brand} groups={groups} shortcuts={shortcuts} topBar={topBar}>
+    <AdminShell brand={brand} groups={groups} shortcuts={shortcuts} topBar={topBar} notice={notice}>
       {children}
     </AdminShell>
   );

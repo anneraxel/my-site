@@ -15,12 +15,15 @@ export function AdminShell({
   groups,
   shortcuts,
   topBar,
+  notice,
   children,
 }: {
   brand: ReactNode;
   groups: AdminNavGroup[];
   shortcuts: AdminShortcut[];
   topBar: ReactNode;
+  /** Optional note shown at the right of the breadcrumb strip. */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -86,7 +89,7 @@ export function AdminShell({
           </button>
           {topBar}
         </header>
-        <AdminBreadcrumb />
+        <AdminBreadcrumb aside={notice} />
         <main id="admin-main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
