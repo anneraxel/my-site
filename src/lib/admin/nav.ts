@@ -17,6 +17,8 @@ export interface AdminNavItem {
 
 export interface AdminNavGroup {
   label: string;
+  /** Shown beside the section name in the sidebar. */
+  icon?: AdminIconName;
   items: AdminNavItem[];
 }
 
@@ -27,6 +29,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: "Catalogue",
+    icon: "box",
     items: [
       { href: "/admin/products", label: "Products", icon: "box", minRole: "editor", built: true },
       { href: "/admin/categories", label: "Categories", icon: "folder", minRole: "editor", built: true },
@@ -36,6 +39,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: "Website",
+    icon: "layout",
     items: [
       { href: "/admin/homepage", label: "Homepage", icon: "layout", minRole: "editor", built: true },
       { href: "/admin/pages", label: "Pages", icon: "file", minRole: "editor", built: true },
@@ -46,15 +50,35 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: "Customers",
+    icon: "inbox",
     items: [{ href: "/admin/enquiries", label: "Enquiries", icon: "inbox", minRole: "admin", built: true }],
   },
   {
     label: "Team",
+    icon: "users",
     items: [
       { href: "/admin/users", label: "Users & roles", icon: "users", minRole: "owner", built: true },
       { href: "/admin/activity", label: "Activity log", icon: "history", minRole: "admin", built: true },
     ],
   },
+];
+
+/** Coloured shortcut buttons at the top of the sidebar (hidden from roles that may not use them). */
+export interface AdminShortcut {
+  href: string;
+  label: string;
+  icon: AdminIconName;
+  minRole: AppRole;
+  /** Background colour of the button. */
+  color: string;
+}
+
+export const ADMIN_SHORTCUTS: AdminShortcut[] = [
+  { href: "/admin/products/new", label: "Add a product", icon: "box", minRole: "editor", color: "bg-emerald-500 hover:bg-emerald-600" },
+  { href: "/admin/enquiries", label: "Enquiries", icon: "inbox", minRole: "admin", color: "bg-amber-400 hover:bg-amber-500" },
+  { href: "/admin/media", label: "Media library", icon: "image", minRole: "editor", color: "bg-sky-500 hover:bg-sky-600" },
+  { href: "/admin/pages", label: "Pages", icon: "file", minRole: "editor", color: "bg-orange-500 hover:bg-orange-600" },
+  { href: "/admin/settings", label: "Site settings", icon: "settings", minRole: "admin", color: "bg-red-500 hover:bg-red-600" },
 ];
 
 export const ADMIN_NAV_ITEMS = ADMIN_NAV.flatMap((g) => g.items);

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole, roleAtLeast, ROLE_LABELS } from "@/lib/auth";
-import { ADMIN_NAV } from "@/lib/admin/nav";
+import { ADMIN_NAV, ADMIN_SHORTCUTS } from "@/lib/admin/nav";
 import { getBranding } from "@/lib/data/settings";
 import { signOut } from "@/lib/actions/admin-session";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -24,6 +24,7 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
   const groups = ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => roleAtLeast(session.role, i.minRole)) })).filter(
     (g) => g.items.length > 0,
   );
+  const shortcuts = ADMIN_SHORTCUTS.filter((s) => roleAtLeast(session.role, s.minRole));
 
   const brand = (
     <Link href="/admin" className="flex items-center gap-2 font-heading text-lg font-bold">
@@ -71,7 +72,7 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <AdminShell brand={brand} groups={groups} topBar={topBar}>
+    <AdminShell brand={brand} groups={groups} shortcuts={shortcuts} topBar={topBar}>
       {children}
     </AdminShell>
   );
@@ -80,7 +81,9 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
 function AdminLoading() {
   return (
     <div className="flex min-h-screen bg-surface" aria-busy="true" aria-label="Loading">
-      <div className="hidden w-64 bg-primary lg:block" />
+      <div className="hidden w-64 border-r border-line bg-background lg:block">
+        <div className="h-16 bg-primary" />
+      </div>
       <div className="flex-1 space-y-4 p-8">
         <div className="h-8 w-48 animate-pulse rounded bg-line" />
         <div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-line" />

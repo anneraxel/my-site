@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { AdminNavGroup } from "@/lib/admin/nav";
+import type { AdminNavGroup, AdminShortcut } from "@/lib/admin/nav";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { AdminSidebarNav } from "./admin-sidebar";
 
 /**
- * Admin page frame: navy sidebar on large screens, a slide-in menu on
- * phones and tablets, and a top bar.
+ * Admin page frame: white sidebar with a blue header on large screens, a
+ * slide-in menu on phones and tablets, and a top bar.
  */
 export function AdminShell({
   brand,
   groups,
+  shortcuts,
   topBar,
   children,
 }: {
   brand: ReactNode;
   groups: AdminNavGroup[];
+  shortcuts: AdminShortcut[];
   topBar: ReactNode;
   children: ReactNode;
 }) {
@@ -42,17 +44,17 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen bg-surface">
       {/* Large screens: fixed sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-primary px-3 py-5 text-on-primary lg:flex">
-        <div className="mb-6 px-3">{brand}</div>
-        <AdminSidebarNav groups={groups} />
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-background lg:flex">
+        <div className="flex h-16 shrink-0 items-center bg-primary px-4 text-on-primary">{brand}</div>
+        <AdminSidebarNav groups={groups} shortcuts={shortcuts} />
       </aside>
 
       {/* Phones and tablets: slide-in menu */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close menu" tabIndex={-1} onClick={close} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-primary px-3 py-5 text-on-primary shadow-xl">
-            <div className="mb-6 flex items-center justify-between px-3">
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-background shadow-xl">
+            <div className="flex h-16 shrink-0 items-center justify-between bg-primary px-4 text-on-primary">
               {brand}
               <button
                 ref={closeButton}
@@ -64,7 +66,7 @@ export function AdminShell({
                 <CloseIcon />
               </button>
             </div>
-            <AdminSidebarNav groups={groups} onNavigate={() => setOpen(false)} />
+            <AdminSidebarNav groups={groups} shortcuts={shortcuts} onNavigate={() => setOpen(false)} />
           </div>
         </div>
       )}
