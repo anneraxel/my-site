@@ -9,7 +9,7 @@ import { getAdminCategoryFilterChoices, getAdminProducts } from "@/lib/data/admi
 import { getSiteSettings } from "@/lib/data/settings";
 import { formatPrice } from "@/lib/format";
 import { buttonClasses } from "@/components/ui/button";
-import { StatusBadge } from "@/components/admin/status-badge";
+import { ProductLiveSwitch } from "@/components/admin/product-live-switch";
 import { ProductRowActions } from "@/components/admin/product-row-actions";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { AdminPageHeader } from "@/components/admin/page-header";
@@ -84,11 +84,11 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
           </select>
         </label>
         <label className="text-sm font-bold text-foreground">
-          Status
+          On website
           <select name="status" defaultValue={filters.status ?? ""} className={`mt-1 block ${selectClass} font-normal`}>
-            <option value="">Any status</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
+            <option value="">On and off</option>
+            <option value="published">On</option>
+            <option value="draft">Off</option>
             <option value="archived">Archived</option>
           </select>
         </label>
@@ -132,7 +132,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
                   Price from
                 </th>
                 <th scope="col" className={adminTable.th}>
-                  Status
+                  On website
                 </th>
                 <th scope="col" className={`${adminTable.th} w-px text-center`}>
                   Action
@@ -165,7 +165,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
                     {p.priceFrom != null ? formatPrice(p.priceFrom, settings.currency) : <span className="text-muted">Request a quote</span>}
                   </td>
                   <td className={adminTable.td}>
-                    <StatusBadge status={p.status} />
+                    <ProductLiveSwitch id={p.id} name={p.name} status={p.status} />
                   </td>
                   <td className={adminTable.td}>
                     <ProductRowActions id={p.id} name={p.name} canDelete={canDelete} />

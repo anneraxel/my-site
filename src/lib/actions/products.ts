@@ -190,6 +190,42 @@ export async function duplicateProduct(id: unknown): Promise<ProductActionResult
   return { ok: true, id: stored.id, message: "Copied. The copy is a draft: visitors don't see it until you publish it." };
 }
 
+const liveInput = z.object({ id: productIdSchema, live: z.boolean() });
+
+/**
+ * The On/Off switch in the products list.
+ *   Off → hidden from the website (status "draft"); saved changes are kept.
+ *   On  → shown again. A product that was never published is published
+ *         (its saved draft becomes the live version), like clicking Publish.
+ */
+export async function setProductLive(input: unknown): Promise<ProductActionResult> {
+  await requireRole("editor");
+  const parsed = liveInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "That product could not be found." };
+  const { id, live } = parsed.data;
+
+  const db = await createServerDb();
+  const { data: row, error: readError } = await db.from("products").select("name, published_at").eq("id", id).maybeSingle();
+  if (readError) return problem(readError, live ? "Switching on" : "Switching off");
+  if (!row) return { ok: false, message: "That product could not be found. Please reload the page." };
+
+  if (live && !row.published_at) {
+    const { error } = await db.rpc("publish_product", { p_product_id: id });
+    if (error) return problem(error, "Switching on");
+  } else {
+    const { data, error } = await db
+      .from("products")
+      .update({ status: live ? "published" : "draft", updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select("id");
+    if (error) return problem(error, live ? "Switching on" : "Switching off");
+    if (!data || data.length === 0) return { ok: false, message: "Your account isn't allowed to change this." };
+    await log(db, live ? "show" : "hide", id, row.name as string);
+  }
+  updateTag(CACHE_TAGS.products);
+  return { ok: true, message: live ? `"${row.name}" is on the website.` : `"${row.name}" is hidden from the website.` };
+}
+
 export async function deleteProduct(id: unknown): Promise<ProductActionResult> {
   await requireRole("admin");
   const parsed = productIdSchema.safeParse(id);

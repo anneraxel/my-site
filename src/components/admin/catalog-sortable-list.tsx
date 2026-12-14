@@ -29,6 +29,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
 import { AdminIcon } from "./admin-icons";
+import { OnOffSwitch } from "./on-off-switch";
 import { adminIconButton, adminPanel } from "./admin-table";
 import { useAdminAction } from "./form-fields";
 
@@ -445,30 +446,13 @@ function Row({
       {!ordering && (
         <div className="flex flex-col items-end gap-2">
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={visible}
-              aria-label={`Show ${row.name} on the website`}
-              onClick={toggle}
+            <OnOffSwitch
+              on={visible}
+              label={`Show ${row.name} on the website`}
+              busy={busy === "visible"}
               disabled={pending}
-              title={visible ? "Shown on the website" : "Hidden from the website"}
-              className="group flex w-28 shrink-0 items-center gap-2 text-xs font-bold text-muted disabled:opacity-60"
-            >
-              <span
-                className={`relative h-6 w-12 rounded-full text-white transition-colors ${visible ? "bg-emerald-500" : "bg-red-500"} ${busy === "visible" ? "animate-pulse" : ""}`}
-              >
-                <AdminIcon
-                  name={visible ? "check" : "cross"}
-                  size={14}
-                  strokeWidth={3}
-                  className={`absolute top-[5px] ${visible ? "left-1.5" : "right-1.5"}`}
-                  aria-hidden="true"
-                />
-                <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${visible ? "translate-x-6" : ""}`} />
-              </span>
-              <span className="w-6 text-left">{visible ? "On" : "Off"}</span>
-            </button>
+              onToggle={toggle}
+            />
             <div className="flex w-20 justify-center gap-1">
             <Link href={`${a.base}/${row.id}`} className={adminIconButton} title="Edit">
               <AdminIcon name="pencil" size={16} />
