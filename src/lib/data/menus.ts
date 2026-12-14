@@ -1,8 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { MenuItemRow } from "@/lib/types";
-import { sampleCategories, sampleMedia, sampleMenuItems, sampleMenus, samplePages, sampleTags } from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
+import { getPublicData, type PublicData } from "./source";
 import { toImageData, type ImageData } from "./media";
 
 /** A menu item with its link already worked out, ready for the header/footer. */
@@ -24,25 +24,26 @@ export function pageHref(slug: string) {
 }
 
 /** Turns a menu item's link target into a URL (and the target's name). Hidden targets give null. */
-function resolveTarget(item: MenuItemRow): { href: string | null; name: string | null } {
+function resolveTarget(d: PublicData, item: MenuItemRow): { href: string | null; name: string | null } {
   switch (item.link_type) {
     case "url":
       return { href: item.url, name: null };
     case "page": {
-      const page = samplePages.find((p) => p.id === item.page_id && p.status === "published");
+      const page = d.pages.find((p) => p.id === item.page_id && p.status === "published");
       return { href: page ? pageHref(page.slug) : null, name: page?.title ?? null };
     }
     case "category": {
-      const cat = sampleCategories.find((c) => c.id === item.category_id && c.is_visible);
+      const cat = d.categories.find((c) => c.id === item.category_id && c.is_visible);
       return { href: cat ? `/category/${cat.slug}` : null, name: cat?.name ?? null };
     }
     case "tag": {
-      const tag = sampleTags.find((t) => t.id === item.tag_id && t.is_visible);
+      const tag = d.tags.find((t) => t.id === item.tag_id && t.is_visible);
       return { href: tag ? `/collections/${tag.slug}` : null, name: tag?.name ?? null };
     }
-    case "product":
-      // Sample products arrive in a later step; until then product links are skipped.
-      return { href: null, name: null };
+    case "product": {
+      const product = d.products.find((p) => p.id === item.product_id && p.status === "published");
+      return { href: product ? `/products/${product.slug}` : null, name: product?.name ?? null };
+    }
     case "none":
       return { href: null, name: null };
   }
@@ -55,11 +56,12 @@ function resolveTarget(item: MenuItemRow): { href: string | null; name: string |
 export async function getMenu(key: string): Promise<NavItem[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(CACHE_TAGS.menus, CACHE_TAGS.catalog, CACHE_TAGS.pages, CACHE_TAGS.media);
+  cacheTag(CACHE_TAGS.menus, CACHE_TAGS.catalog, CACHE_TAGS.pages, CACHE_TAGS.media, CACHE_TAGS.products);
+  const d = await getPublicData();
 
-  const menu = sampleMenus.find((m) => m.key === key);
+  const menu = d.menus.find((m) => m.key === key);
   if (!menu) return [];
-  const rows = sampleMenuItems
+  const rows = d.menuItems
     .filter((i) => i.menu_id === menu.id && i.is_visible)
     .sort((a, b) => a.position - b.position);
 
@@ -67,11 +69,11 @@ export async function getMenu(key: string): Promise<NavItem[]> {
     rows
       .filter((r) => r.parent_id === parentId)
       .flatMap((r) => {
-        const { href, name } = resolveTarget(r);
+        const { href, name } = resolveTarget(d, r);
         const children = build(r.id);
         const brokenLink = r.link_type !== "none" && href === null;
         if (brokenLink && children.length === 0) return [];
-        const media = r.image_id ? sampleMedia.find((m) => m.id === r.image_id) : undefined;
+        const media = r.image_id ? d.media.find((m) => m.id === r.image_id) : undefined;
         const isCollectionLink = r.link_type === "category" || r.link_type === "tag";
         return [
           {

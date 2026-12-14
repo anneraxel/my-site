@@ -1,15 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { MediaRow } from "@/lib/types";
-import { sampleMedia } from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
+import { getPublicData } from "./source";
 
-/** Public URL of a file in the media library. */
+/** Public URL of a file in the media library (the Supabase "media" storage bucket). */
 export function mediaUrl(storagePath: string): string {
   const encoded = storagePath.split("/").map(encodeURIComponent).join("/");
-  // Phase 2: files are served from /public/media.
-  // Phase 4: switch to `${NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${encoded}`.
-  return `/media/${encoded}`;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${encoded}`;
 }
 
 /** What components need to show an image. */
@@ -38,6 +36,6 @@ export async function getMediaById(id: string | null | undefined): Promise<Image
   cacheLife("hours");
   cacheTag(CACHE_TAGS.media);
   if (!id) return null;
-  const row = sampleMedia.find((m) => m.id === id);
+  const row = (await getPublicData()).media.find((m) => m.id === id);
   return row ? toImageData(row) : null;
 }

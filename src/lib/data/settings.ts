@@ -1,8 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { siteSettingsSchema, type SiteSettings } from "@/lib/validation/settings";
-import { sampleSiteSettings } from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
+import { getPublicData } from "./source";
 import { getMediaById, type ImageData } from "./media";
 
 /**
@@ -13,8 +13,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.settings);
-  // Phase 4: select data from public.site_settings where id = 1
-  return siteSettingsSchema.parse(sampleSiteSettings.data);
+  const row = (await getPublicData()).settings;
+  return siteSettingsSchema.parse(row?.data ?? {});
 }
 
 export interface Branding {

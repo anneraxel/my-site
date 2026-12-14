@@ -1,17 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import {
-  sampleCategories,
-  sampleMedia,
-  sampleProductCategories,
-  sampleProductImages,
-  sampleProductPriceOptions,
-  sampleProducts,
-  sampleProductSpecs,
-  sampleProductTags,
-  sampleTags,
-} from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
+import { getPublicData, type PublicData } from "./source";
 import { toImageData, type ImageData } from "./media";
 import { priceTiersSchema, type PriceTier } from "@/lib/pricing";
 import { matchesWordStarts, MIN_SUGGEST_LENGTH, toWords } from "@/lib/search";
@@ -60,29 +50,30 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products, CACHE_TAGS.catalog, CACHE_TAGS.media);
+  const d = await getPublicData();
 
   const { query, categorySlug, tagSlug, minPrice, maxPrice, productIds, sort = "featured" } = params;
   const limit = Math.min(Math.max(params.limit ?? 24, 1), 100);
   const offset = Math.max(params.offset ?? 0, 0);
 
-  let rows = sampleProducts.filter((p) => p.status === "published");
+  let rows = d.products.filter((p) => p.status === "published");
 
   const queryWords = toWords(query ?? "");
   if (queryWords.length > 0) {
-    rows = rows.filter((p) => matchesWordStarts(searchWordsFor(p.id), queryWords));
+    rows = rows.filter((p) => matchesWordStarts(searchWordsFor(d, p.id), queryWords));
   }
 
   if (categorySlug) {
-    const cat = sampleCategories.find((c) => c.slug === categorySlug);
+    const cat = d.categories.find((c) => c.slug === categorySlug);
     const ids = new Set(
-      cat ? [cat.id, ...sampleCategories.filter((c) => c.parent_id === cat.id).map((c) => c.id)] : [],
+      cat ? [cat.id, ...d.categories.filter((c) => c.parent_id === cat.id).map((c) => c.id)] : [],
     );
-    rows = rows.filter((p) => sampleProductCategories.some((pc) => pc.product_id === p.id && ids.has(pc.category_id)));
+    rows = rows.filter((p) => d.productCategories.some((pc) => pc.product_id === p.id && ids.has(pc.category_id)));
   }
 
   if (tagSlug) {
-    const tag = sampleTags.find((t) => t.slug === tagSlug);
-    rows = rows.filter((p) => !!tag && sampleProductTags.some((pt) => pt.product_id === p.id && pt.tag_id === tag.id));
+    const tag = d.tags.find((t) => t.slug === tagSlug);
+    rows = rows.filter((p) => !!tag && d.productTags.some((pt) => pt.product_id === p.id && pt.tag_id === tag.id));
   }
 
   if (minPrice != null) rows = rows.filter((p) => p.price_from != null && p.price_from >= minPrice);
@@ -119,10 +110,10 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
 
   const total = rows.length;
   const items = rows.slice(offset, offset + limit).map((p): ProductCardData => {
-    const coverRow = sampleProductImages
+    const coverRow = d.productImages
       .filter((i) => i.product_id === p.id)
       .sort((a, b) => a.position - b.position)[0];
-    const media = coverRow ? sampleMedia.find((m) => m.id === coverRow.media_id) : undefined;
+    const media = coverRow ? d.media.find((m) => m.id === coverRow.media_id) : undefined;
     return {
       id: p.id,
       name: p.name,
@@ -134,7 +125,7 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
       badge: p.badge,
       is_featured: p.is_featured,
       cover: media ? toImageData(media, coverRow.alt_text || p.name) : null,
-      highlights: sampleProductSpecs
+      highlights: d.productSpecs
         .filter((sp) => sp.product_id === p.id)
         .sort((a, b) => a.position - b.position)
         .slice(0, 2)
@@ -183,21 +174,22 @@ export async function getProductBySlug(slug: string): Promise<ProductPageData | 
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products, CACHE_TAGS.catalog, CACHE_TAGS.media);
+  const d = await getPublicData();
 
-  const p = sampleProducts.find((row) => row.slug === slug && row.status === "published");
+  const p = d.products.find((row) => row.slug === slug && row.status === "published");
   if (!p) return null;
 
-  const images = sampleProductImages
+  const images = d.productImages
     .filter((i) => i.product_id === p.id)
     .sort((a, b) => a.position - b.position)
     .flatMap((i) => {
-      const media = sampleMedia.find((m) => m.id === i.media_id);
+      const media = d.media.find((m) => m.id === i.media_id);
       return media ? [toImageData(media, i.alt_text || p.name)] : [];
     });
 
-  const primaryLink = sampleProductCategories.find((pc) => pc.product_id === p.id && pc.is_primary);
-  const cat = primaryLink ? sampleCategories.find((c) => c.id === primaryLink.category_id && c.is_visible) : undefined;
-  const parent = cat?.parent_id ? sampleCategories.find((c) => c.id === cat.parent_id && c.is_visible) : undefined;
+  const primaryLink = d.productCategories.find((pc) => pc.product_id === p.id && pc.is_primary);
+  const cat = primaryLink ? d.categories.find((c) => c.id === primaryLink.category_id && c.is_visible) : undefined;
+  const parent = cat?.parent_id ? d.categories.find((c) => c.id === cat.parent_id && c.is_visible) : undefined;
 
   return {
     id: p.id,
@@ -214,15 +206,15 @@ export async function getProductBySlug(slug: string): Promise<ProductPageData | 
     seo_title: p.seo_title,
     seo_description: p.seo_description,
     images,
-    specs: sampleProductSpecs
+    specs: d.productSpecs
       .filter((sp) => sp.product_id === p.id)
       .sort((a, b) => a.position - b.position)
       .map(({ label, value }) => ({ label, value })),
-    priceOptions: sampleProductPriceOptions
+    priceOptions: d.productPriceOptions
       .filter((o) => o.product_id === p.id)
       .sort((a, b) => a.position - b.position)
       .map((o) => {
-        const media = o.image_id ? sampleMedia.find((m) => m.id === o.image_id) : undefined;
+        const media = o.image_id ? d.media.find((m) => m.id === o.image_id) : undefined;
         return {
           id: o.id,
           name: o.name,
@@ -239,7 +231,8 @@ export async function getProductBySlug(slug: string): Promise<ProductPageData | 
 
 /** Product slugs to pre-build at deploy time. */
 export async function getAllProductSlugs(): Promise<string[]> {
-  return sampleProducts.filter((p) => p.status === "published").map((p) => p.slug);
+  const d = await getPublicData();
+  return d.products.filter((p) => p.status === "published").map((p) => p.slug);
 }
 
 /** What the enquiry list needs for each product (published products only). */
@@ -256,22 +249,23 @@ export async function getProductsForEnquiry(ids: string[]): Promise<EnquiryProdu
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products, CACHE_TAGS.media);
+  const d = await getPublicData();
 
   const wanted = new Set(ids);
-  return sampleProducts
+  return d.products
     .filter((p) => wanted.has(p.id) && p.status === "published")
     .map((p) => {
-      const coverRow = sampleProductImages
+      const coverRow = d.productImages
         .filter((i) => i.product_id === p.id)
         .sort((a, b) => a.position - b.position)[0];
-      const media = coverRow ? sampleMedia.find((m) => m.id === coverRow.media_id) : undefined;
+      const media = coverRow ? d.media.find((m) => m.id === coverRow.media_id) : undefined;
       return {
         id: p.id,
         name: p.name,
         slug: p.slug,
         cover: media ? toImageData(media, coverRow.alt_text || p.name) : null,
         lead_time: p.lead_time,
-        priceOptions: sampleProductPriceOptions
+        priceOptions: d.productPriceOptions
           .filter((o) => o.product_id === p.id)
           .sort((a, b) => a.position - b.position)
           .map((o) => ({ id: o.id, name: o.name, method: o.method, tiers: priceTiersSchema.parse(o.tiers) })),
@@ -280,13 +274,13 @@ export async function getProductsForEnquiry(ids: string[]): Promise<EnquiryProdu
 }
 
 /** Words a product can be found by: name, code, short description, specs and category names. */
-function searchWordsFor(productId: string): string[] {
-  const p = sampleProducts.find((row) => row.id === productId);
+function searchWordsFor(d: PublicData, productId: string): string[] {
+  const p = d.products.find((row) => row.id === productId);
   if (!p) return [];
-  const categoryNames = sampleProductCategories
+  const categoryNames = d.productCategories
     .filter((pc) => pc.product_id === productId)
-    .map((pc) => sampleCategories.find((c) => c.id === pc.category_id && c.is_visible)?.name ?? "");
-  const specs = sampleProductSpecs.filter((sp) => sp.product_id === productId).map((sp) => sp.value);
+    .map((pc) => d.categories.find((c) => c.id === pc.category_id && c.is_visible)?.name ?? "");
+  const specs = d.productSpecs.filter((sp) => sp.product_id === productId).map((sp) => sp.value);
   return toWords([p.name, p.code ?? "", p.short_description, ...specs, ...categoryNames].join(" "));
 }
 
@@ -302,14 +296,15 @@ export async function getSearchSuggestions(query: string): Promise<SearchSuggest
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products, CACHE_TAGS.catalog, CACHE_TAGS.media);
+  const d = await getPublicData();
 
   const typed = toWords(query).join(" ");
   const empty = { terms: [], categories: [], products: [] };
   if (typed.length < MIN_SUGGEST_LENGTH) return empty;
   const queryWords = typed.split(" ");
 
-  const published = sampleProducts.filter((p) => p.status === "published");
-  const categories = sampleCategories.filter((c) => c.is_visible);
+  const published = d.products.filter((p) => p.status === "published");
+  const categories = d.categories.filter((c) => c.is_visible);
 
   // Words and short phrases people could search for.
   const vocabulary = new Set<string>();
@@ -323,7 +318,7 @@ export async function getSearchSuggestions(query: string): Promise<SearchSuggest
   categories.forEach((c) => addPhrases(c.name));
   published.forEach((p) => {
     addPhrases(p.name);
-    sampleProductSpecs.filter((sp) => sp.product_id === p.id && sp.label === "Material").forEach((sp) => addPhrases(sp.value));
+    d.productSpecs.filter((sp) => sp.product_id === p.id && sp.label === "Material").forEach((sp) => addPhrases(sp.value));
   });
   const terms = [...vocabulary]
     .filter((term) => term.startsWith(typed) && term.length >= MIN_SUGGEST_LENGTH)
@@ -336,7 +331,7 @@ export async function getSearchSuggestions(query: string): Promise<SearchSuggest
     .map((c) => ({ name: c.name, href: `/category/${c.slug}` }));
 
   const products = published
-    .filter((p) => matchesWordStarts(searchWordsFor(p.id), queryWords))
+    .filter((p) => matchesWordStarts(searchWordsFor(d, p.id), queryWords))
     .sort((a, b) => {
       // Products whose name matches come first.
       const an = Number(matchesWordStarts(toWords(a.name), queryWords));
@@ -345,10 +340,10 @@ export async function getSearchSuggestions(query: string): Promise<SearchSuggest
     })
     .slice(0, 5)
     .map((p) => {
-      const coverRow = sampleProductImages
+      const coverRow = d.productImages
         .filter((i) => i.product_id === p.id)
         .sort((a, b) => a.position - b.position)[0];
-      const media = coverRow ? sampleMedia.find((m) => m.id === coverRow.media_id) : undefined;
+      const media = coverRow ? d.media.find((m) => m.id === coverRow.media_id) : undefined;
       return {
         name: p.name,
         href: `/products/${p.slug}`,

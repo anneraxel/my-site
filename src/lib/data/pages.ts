@@ -2,8 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { PageRow } from "@/lib/types";
 import { blockPropsSchemas, type ParsedBlock } from "@/lib/validation/blocks";
-import { samplePages } from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
+import { getPublicData } from "./source";
 
 export interface PublishedPage {
   id: string;
@@ -39,7 +39,7 @@ export async function getPublishedPage(slug: string): Promise<PublishedPage | nu
   cacheLife("hours");
   cacheTag(CACHE_TAGS.pages);
 
-  const page = samplePages.find((p) => p.slug === slug && p.status === "published");
+  const page = (await getPublicData()).pages.find((p) => p.slug === slug && p.status === "published");
   if (!page) return null;
   return {
     id: page.id,
@@ -58,5 +58,5 @@ export const PAGES_WITH_OWN_ROUTE = ["home", "products"] as const;
 /** Slugs of published pages shown at /[slug] (pre-built at deploy time). */
 export async function getPublishedPageSlugs(): Promise<string[]> {
   const reserved: readonly string[] = PAGES_WITH_OWN_ROUTE;
-  return samplePages.filter((p) => p.status === "published" && !reserved.includes(p.slug)).map((p) => p.slug);
+  return (await getPublicData()).pages.filter((p) => p.status === "published" && !reserved.includes(p.slug)).map((p) => p.slug);
 }

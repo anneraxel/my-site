@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { sampleCategories, sampleMedia, sampleProductCategories, sampleProducts, sampleTags } from "./sample";
 import { CACHE_TAGS } from "./cache-tags";
+import { getPublicData, type PublicData } from "./source";
 import { toImageData, type ImageData } from "./media";
 
 export interface CategorySummary {
@@ -14,11 +14,11 @@ export interface CategorySummary {
   productCount: number;
 }
 
-function countProducts(categoryId: string): number {
-  const ids = new Set([categoryId, ...sampleCategories.filter((c) => c.parent_id === categoryId).map((c) => c.id)]);
-  const published = new Set(sampleProducts.filter((p) => p.status === "published").map((p) => p.id));
+function countProducts(d: PublicData, categoryId: string): number {
+  const ids = new Set([categoryId, ...d.categories.filter((c) => c.parent_id === categoryId).map((c) => c.id)]);
+  const published = new Set(d.products.filter((p) => p.status === "published").map((p) => p.id));
   const productIds = new Set(
-    sampleProductCategories.filter((pc) => ids.has(pc.category_id) && published.has(pc.product_id)).map((pc) => pc.product_id),
+    d.productCategories.filter((pc) => ids.has(pc.category_id) && published.has(pc.product_id)).map((pc) => pc.product_id),
   );
   return productIds.size;
 }
@@ -28,11 +28,12 @@ export async function getCategorySummaries(ids: string[]): Promise<CategorySumma
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.products, CACHE_TAGS.media);
+  const d = await getPublicData();
 
   return ids.flatMap((id) => {
-    const cat = sampleCategories.find((c) => c.id === id && c.is_visible);
+    const cat = d.categories.find((c) => c.id === id && c.is_visible);
     if (!cat) return [];
-    const media = cat.image_id ? sampleMedia.find((m) => m.id === cat.image_id) : undefined;
+    const media = cat.image_id ? d.media.find((m) => m.id === cat.image_id) : undefined;
     return [
       {
         id: cat.id,
@@ -40,7 +41,7 @@ export async function getCategorySummaries(ids: string[]): Promise<CategorySumma
         slug: cat.slug,
         href: `/category/${cat.slug}`,
         image: media ? toImageData(media) : null,
-        productCount: countProducts(cat.id),
+        productCount: countProducts(d, cat.id),
       },
     ];
   });
@@ -54,12 +55,13 @@ export async function getCollectionLink(
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog);
+  const d = await getPublicData();
 
   if (kind === "tag") {
-    const tag = sampleTags.find((t) => t.id === id && t.is_visible);
+    const tag = d.tags.find((t) => t.id === id && t.is_visible);
     return tag ? { name: tag.name, slug: tag.slug, href: `/collections/${tag.slug}` } : null;
   }
-  const cat = sampleCategories.find((c) => c.id === id && c.is_visible);
+  const cat = d.categories.find((c) => c.id === id && c.is_visible);
   return cat ? { name: cat.name, slug: cat.slug, href: `/category/${cat.slug}` } : null;
 }
 
@@ -79,8 +81,9 @@ export async function getCollectionBySlug(slug: string): Promise<CollectionPageD
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog);
+  const d = await getPublicData();
 
-  const tag = sampleTags.find((t) => t.slug === slug && t.is_visible);
+  const tag = d.tags.find((t) => t.slug === slug && t.is_visible);
   if (!tag) return null;
   return {
     id: tag.id,
@@ -110,15 +113,16 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryPageData 
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.products, CACHE_TAGS.media);
+  const d = await getPublicData();
 
-  const cat = sampleCategories.find((c) => c.slug === slug && c.is_visible);
+  const cat = d.categories.find((c) => c.slug === slug && c.is_visible);
   if (!cat) return null;
-  const parentRow = cat.parent_id ? sampleCategories.find((c) => c.id === cat.parent_id && c.is_visible) : undefined;
-  const childIds = sampleCategories
+  const parentRow = cat.parent_id ? d.categories.find((c) => c.id === cat.parent_id && c.is_visible) : undefined;
+  const childIds = d.categories
     .filter((c) => c.parent_id === cat.id && c.is_visible)
     .sort((a, b) => a.position - b.position)
     .map((c) => c.id);
-  const media = cat.image_id ? sampleMedia.find((m) => m.id === cat.image_id) : undefined;
+  const media = cat.image_id ? d.media.find((m) => m.id === cat.image_id) : undefined;
 
   return {
     id: cat.id,
@@ -135,11 +139,13 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryPageData 
 
 /** Slugs to pre-build at deploy time. */
 export async function getAllCategorySlugs(): Promise<string[]> {
-  return sampleCategories.filter((c) => c.is_visible).map((c) => c.slug);
+  const d = await getPublicData();
+  return d.categories.filter((c) => c.is_visible).map((c) => c.slug);
 }
 
 export async function getAllCollectionSlugs(): Promise<string[]> {
-  return sampleTags.filter((t) => t.is_visible).map((t) => t.slug);
+  const d = await getPublicData();
+  return d.tags.filter((t) => t.is_visible).map((t) => t.slug);
 }
 
 /**
@@ -150,8 +156,9 @@ export async function getCategoriesForRows(level: "main" | "sub"): Promise<{ id:
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog);
+  const d = await getPublicData();
 
-  const visible = sampleCategories.filter((c) => c.is_visible);
+  const visible = d.categories.filter((c) => c.is_visible);
   const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
   const parents = visible.filter((c) => c.parent_id === null).sort(byPosition);
   const rows =
@@ -174,8 +181,9 @@ export async function getCategoryFilterOptions(): Promise<CategoryFilterOption[]
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.products);
+  const d = await getPublicData();
 
-  const visible = sampleCategories.filter((c) => c.is_visible);
+  const visible = d.categories.filter((c) => c.is_visible);
   const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
   return visible
     .filter((c) => c.parent_id === null)
@@ -183,11 +191,11 @@ export async function getCategoryFilterOptions(): Promise<CategoryFilterOption[]
     .map((parent) => ({
       slug: parent.slug,
       name: parent.name,
-      count: countProducts(parent.id),
+      count: countProducts(d, parent.id),
       children: visible
         .filter((c) => c.parent_id === parent.id)
         .sort(byPosition)
-        .map((c) => ({ slug: c.slug, name: c.name, count: countProducts(c.id) }))
+        .map((c) => ({ slug: c.slug, name: c.name, count: countProducts(d, c.id) }))
         .filter((c) => c.count > 0),
     }))
     .filter((c) => c.count > 0);
