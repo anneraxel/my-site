@@ -288,15 +288,109 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
               />
             </label>
             <p className="text-xs text-muted">Shown under the name in search results. {form.short_description.length}/500</p>
+          </Card>
 
+          <Card title="Category" description="Tick every category this product belongs to. The one marked Main decides where it is listed first and its breadcrumb.">
+            <fieldset>
+              <legend className="sr-only">Categories</legend>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {mainCategories.map((main) => (
+                  <li key={main.id} className="rounded-[var(--radius-control)] border border-line p-3">
+                    <CategoryCheck
+                      id={main.id}
+                      name={main.name}
+                      bold
+                      checked={checkedCategoryIds.includes(main.id)}
+                      primary={form.categories.some((c) => c.category_id === main.id && c.is_primary)}
+                      onToggle={toggleCategory}
+                      onPrimary={setPrimary}
+                    />
+                    {childrenOf(main.name).length > 0 && (
+                      <ul className="mt-2 ml-6 space-y-1.5 border-l border-line pl-3">
+                        {childrenOf(main.name).map((child) => (
+                          <li key={child.id}>
+                            <CategoryCheck
+                              id={child.id}
+                              name={child.name}
+                              checked={checkedCategoryIds.includes(child.id)}
+                              primary={form.categories.some((c) => c.category_id === child.id && c.is_primary)}
+                              onToggle={toggleCategory}
+                              onPrimary={setPrimary}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+            {errorText("categories")}
+          </Card>
+
+          <Card title="Product details" description="The table on the product page, e.g. Colours, Sizes, Material.">
+            {form.specs.length > 0 && (
+              <ul className="space-y-2">
+                {form.specs.map((s, i) => (
+                  <li key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2">
+                    <div>
+                      <input
+                        value={s.label}
+                        onChange={(e) => setSpec(i, { label: e.target.value })}
+                        placeholder="e.g. Material"
+                        aria-label={`Detail ${i + 1} name`}
+                        className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.label`] ? "border-red-600" : "border-line"}`}
+                      />
+                      {errorText(`specs.${i}.label`)}
+                    </div>
+                    <div>
+                      <input
+                        value={s.value}
+                        onChange={(e) => setSpec(i, { value: e.target.value })}
+                        placeholder="e.g. 100% cotton"
+                        aria-label={`Detail ${i + 1} value`}
+                        className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.value`] ? "border-red-600" : "border-line"}`}
+                      />
+                      {errorText(`specs.${i}.value`)}
+                    </div>
+                    <div className="flex gap-0.5 text-xs">
+                      <SmallButton onClick={() => moveSpec(i, -1)} disabled={i === 0} label={`Move detail ${i + 1} up`}>
+                        ↑
+                      </SmallButton>
+                      <SmallButton onClick={() => moveSpec(i, 1)} disabled={i === form.specs.length - 1} label={`Move detail ${i + 1} down`}>
+                        ↓
+                      </SmallButton>
+                      <button
+                        type="button"
+                        onClick={() => set("specs", form.specs.filter((_, j) => j !== i))}
+                        className="rounded px-2 py-1 text-lg leading-none text-muted hover:text-red-700"
+                        aria-label={`Remove detail ${i + 1}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button
+              type="button"
+              onClick={() => set("specs", [...form.specs, { label: "", value: "" }])}
+              className="text-sm font-bold text-primary hover:underline"
+            >
+              + Add detail
+            </button>
+          </Card>
+
+          <section className="rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
             <RichTextEditor
               label="Full description"
-              hint="Shown in “Product details” on the product page."
+              hint="The longer text on the product page."
               value={form.description}
               onChange={(html) => set("description", html)}
               error={errors.description}
             />
-          </Card>
+          </section>
 
           <Card
             title="Pictures"
@@ -399,60 +493,6 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
             {errorText("price_options")}
           </Card>
 
-          <Card title="Product details" description="The table on the product page, e.g. Colours, Sizes, Material.">
-            {form.specs.length > 0 && (
-              <ul className="space-y-2">
-                {form.specs.map((s, i) => (
-                  <li key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2">
-                    <div>
-                      <input
-                        value={s.label}
-                        onChange={(e) => setSpec(i, { label: e.target.value })}
-                        placeholder="e.g. Material"
-                        aria-label={`Detail ${i + 1} name`}
-                        className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.label`] ? "border-red-600" : "border-line"}`}
-                      />
-                      {errorText(`specs.${i}.label`)}
-                    </div>
-                    <div>
-                      <input
-                        value={s.value}
-                        onChange={(e) => setSpec(i, { value: e.target.value })}
-                        placeholder="e.g. 100% cotton"
-                        aria-label={`Detail ${i + 1} value`}
-                        className={`h-9 w-full rounded-[var(--radius-control)] border px-2 text-sm ${errors[`specs.${i}.value`] ? "border-red-600" : "border-line"}`}
-                      />
-                      {errorText(`specs.${i}.value`)}
-                    </div>
-                    <div className="flex gap-0.5 text-xs">
-                      <SmallButton onClick={() => moveSpec(i, -1)} disabled={i === 0} label={`Move detail ${i + 1} up`}>
-                        ↑
-                      </SmallButton>
-                      <SmallButton onClick={() => moveSpec(i, 1)} disabled={i === form.specs.length - 1} label={`Move detail ${i + 1} down`}>
-                        ↓
-                      </SmallButton>
-                      <button
-                        type="button"
-                        onClick={() => set("specs", form.specs.filter((_, j) => j !== i))}
-                        className="rounded px-2 py-1 text-lg leading-none text-muted hover:text-red-700"
-                        aria-label={`Remove detail ${i + 1}`}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button
-              type="button"
-              onClick={() => set("specs", [...form.specs, { label: "", value: "" }])}
-              className="text-sm font-bold text-primary hover:underline"
-            >
-              + Add detail
-            </button>
-          </Card>
-
           <Card title="Google search" description="How this product can appear in Google. Leave empty to use the name and short description.">
             <label className="block text-sm font-bold text-foreground">
               Google title
@@ -482,8 +522,8 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
         {/* ------------------------- side column ------------------------- */}
         <div className="space-y-6">
-          <div className="space-y-3 rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
-            <h2 className="font-heading text-base font-bold text-foreground">Status</h2>
+          <div className="space-y-3 overflow-hidden rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
+            <h2 className="-mx-5 -mt-5 mb-4 border-b border-line bg-surface px-5 py-3 font-heading text-base font-bold text-primary">Status</h2>
             <p className="text-sm text-foreground">{isNew ? "New product, not saved yet" : <StatusBadge status={product.status} />}</p>
             {product.hasDraft && (
               <p className="rounded-[var(--radius-control)] bg-secondary-soft px-3 py-2 text-xs text-foreground">
@@ -515,41 +555,6 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
               </div>
             )}
           </div>
-
-          <Card title="Categories" description="Tick every category it belongs to, then choose the main one.">
-            <fieldset>
-              <legend className="sr-only">Categories</legend>
-              <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
-                {mainCategories.map((main) => (
-                  <li key={main.id}>
-                    <CategoryCheck
-                      id={main.id}
-                      name={main.name}
-                      checked={checkedCategoryIds.includes(main.id)}
-                      primary={form.categories.some((c) => c.category_id === main.id && c.is_primary)}
-                      onToggle={toggleCategory}
-                      onPrimary={setPrimary}
-                    />
-                    <ul className="mt-1 ml-6 space-y-1">
-                      {childrenOf(main.name).map((child) => (
-                        <li key={child.id}>
-                          <CategoryCheck
-                            id={child.id}
-                            name={child.name}
-                            checked={checkedCategoryIds.includes(child.id)}
-                            primary={form.categories.some((c) => c.category_id === child.id && c.is_primary)}
-                            onToggle={toggleCategory}
-                            onPrimary={setPrimary}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </fieldset>
-            {errorText("categories")}
-          </Card>
 
           <Card title="Collections" description="Groups like Best Sellers or New Arrivals.">
             <fieldset className="space-y-1.5">
@@ -663,9 +668,9 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
 function Card({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
-      <div>
-        <h2 className="font-heading text-base font-bold text-foreground">{title}</h2>
+    <section className="space-y-3 overflow-hidden rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
+      <div className="-mx-5 -mt-5 mb-4 border-b border-line bg-surface px-5 py-3">
+        <h2 className="font-heading text-base font-bold text-primary">{title}</h2>
         {description && <p className="text-xs text-muted">{description}</p>}
       </div>
       {children}
@@ -703,9 +708,11 @@ function CategoryCheck({
   primary,
   onToggle,
   onPrimary,
+  bold = false,
 }: {
   id: string;
   name: string;
+  bold?: boolean;
   checked: boolean;
   primary: boolean;
   onToggle: (id: string, on: boolean) => void;
@@ -713,7 +720,7 @@ function CategoryCheck({
 }) {
   return (
     <div className="flex items-center gap-2 text-sm">
-      <label className="flex flex-1 items-center gap-2 text-foreground">
+      <label className={`flex flex-1 items-center gap-2 text-foreground ${bold ? "font-bold" : ""}`}>
         <input type="checkbox" checked={checked} onChange={(e) => onToggle(id, e.target.checked)} className="size-4 accent-primary" />
         {name}
       </label>
