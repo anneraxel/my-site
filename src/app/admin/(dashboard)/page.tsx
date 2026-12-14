@@ -51,8 +51,7 @@ export default async function DashboardPage(props: PageProps<"/admin">) {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted">Numbers come from the sample content until the database is connected (Phase 4).</p>
-      </section>
+              </section>
 
       <section aria-labelledby="shortcuts-heading">
         <h2 id="shortcuts-heading" className="mb-3 font-heading text-xl font-bold text-foreground">

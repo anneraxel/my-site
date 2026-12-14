@@ -1,29 +1,9 @@
 import "server-only";
-import {
-  sampleCategories,
-  sampleMedia,
-  samplePages,
-  sampleProductCategories,
-  sampleProductImages,
-  sampleProductPriceOptions,
-  sampleProducts,
-  sampleProductSpecs,
-  sampleProductTags,
-  sampleMenuItems,
-  sampleSiteSettings,
-  sampleTags,
-  sampleRedirects,
-  sampleMenus,
-  sampleProfiles,
-  sampleEnquiries,
-  sampleEnquiryItems,
-  sampleActivity,
-} from "./sample";
-import type { EnquiryStatus, MediaRow } from "@/lib/types";
-import { createServerDb } from "@/lib/supabase/server";
+import { getAdminData, type AdminData } from "./admin-source";
+import type { CategoryRow, EnquiryStatus, MediaRow } from "@/lib/types";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth-roles";
 import type { ContentStatus } from "@/lib/types";
-import type { ProductFormValues } from "@/lib/validation/product";
+import { productFormSchema, type ProductFormValues } from "@/lib/validation/product";
 import type { CategoryFormValues, CollectionFormValues } from "@/lib/validation/catalog";
 import { siteSettingsSchema, type SiteSettingsFormValues } from "@/lib/validation/settings";
 import type { MenuFormItem, MenuLinkType } from "@/lib/validation/menu";
@@ -35,7 +15,7 @@ import { toImageData, type ImageData } from "./media";
 /**
  * Reads for the admin dashboard. Staff see drafts and unpublished items too,
  * so these are never cached for the public site.
- * Phase 3: sample data. Phase 4: Supabase queries (as the signed-in user, so RLS applies).
+ * Read from Supabase as the signed-in person (see admin-source.ts), so RLS applies.
  */
 
 export interface DashboardCounts {
@@ -47,18 +27,19 @@ export interface DashboardCounts {
 }
 
 export async function getDashboardCounts(): Promise<DashboardCounts> {
+  const d = await getAdminData();
   return {
     products: {
-      total: sampleProducts.length,
-      published: sampleProducts.filter((p) => p.status === "published").length,
-      drafts: sampleProducts.filter((p) => p.status === "draft").length,
+      total: d.products.length,
+      published: d.products.filter((p) => p.status === "published").length,
+      drafts: d.products.filter((p) => p.status === "draft").length,
     },
-    categories: sampleCategories.length,
-    collections: sampleTags.length,
-    media: sampleMedia.length,
+    categories: d.categories.length,
+    collections: d.tags.length,
+    media: d.media.length,
     pages: {
-      total: samplePages.length,
-      published: samplePages.filter((p) => p.status === "published").length,
+      total: d.pages.length,
+      published: d.pages.filter((p) => p.status === "published").length,
     },
   };
 }
@@ -86,30 +67,31 @@ export interface AdminProductFilters {
   status?: ContentStatus;
 }
 
-const coverFor = (productId: string): ImageData | null => {
-  const first = sampleProductImages
+const coverFor = (d: AdminData, productId: string): ImageData | null => {
+  const first = d.productImages
     .filter((i) => i.product_id === productId)
     .sort((a, b) => a.position - b.position)[0];
-  const media = first && sampleMedia.find((m) => m.id === first.media_id);
+  const media = first && d.media.find((m) => m.id === first.media_id);
   return media ? toImageData(media, first.alt_text) : null;
 };
 
 /** All products (any status) for the admin list, newest edits first. */
 export async function getAdminProducts(filters: AdminProductFilters = {}): Promise<AdminProductListItem[]> {
+  const d = await getAdminData();
   const words = toWords(filters.q ?? "");
   const inCategory = (productId: string, categoryId: string) => {
-    const childIds = sampleCategories.filter((c) => c.parent_id === categoryId).map((c) => c.id);
-    return sampleProductCategories.some(
+    const childIds = d.categories.filter((c) => c.parent_id === categoryId).map((c) => c.id);
+    return d.productCategories.some(
       (pc) => pc.product_id === productId && (pc.category_id === categoryId || childIds.includes(pc.category_id)),
     );
   };
 
-  return sampleProducts
+  return d.products
     .filter((p) => !filters.status || p.status === filters.status)
     .filter((p) => !filters.categoryId || inCategory(p.id, filters.categoryId))
     .filter((p) => words.length === 0 || matchesWordStarts(toWords(`${p.name} ${p.code ?? ""} ${p.slug}`), words))
     .map((p) => {
-      const primary = sampleProductCategories.find((pc) => pc.product_id === p.id && pc.is_primary);
+      const primary = d.productCategories.find((pc) => pc.product_id === p.id && pc.is_primary);
       return {
         id: p.id,
         name: p.name,
@@ -118,8 +100,8 @@ export async function getAdminProducts(filters: AdminProductFilters = {}): Promi
         status: p.status,
         priceFrom: p.price_from,
         badge: p.badge ?? "",
-        category: sampleCategories.find((c) => c.id === primary?.category_id)?.name ?? "",
-        cover: coverFor(p.id),
+        category: d.categories.find((c) => c.id === primary?.category_id)?.name ?? "",
+        cover: coverFor(d, p.id),
         updatedAt: p.updated_at,
       };
     })
@@ -131,6 +113,8 @@ export interface AdminProductForm {
   status: ContentStatus;
   publishedAt: string | null;
   updatedAt: string | null;
+  /** There are saved changes that are not on the website yet. */
+  hasDraft: boolean;
   values: ProductFormValues;
 }
 
@@ -160,14 +144,22 @@ export const EMPTY_PRODUCT_VALUES: ProductFormValues = {
  * Phase 4: if a draft exists (product_drafts), the form opens the draft instead.
  */
 export async function getAdminProduct(id: string): Promise<AdminProductForm | null> {
-  const p = sampleProducts.find((row) => row.id === id);
+  const d = await getAdminData();
+  const p = d.products.find((row) => row.id === id);
   if (!p) return null;
+  // Saved but unpublished changes win, so the form shows what was last saved.
+  const draftRow = d.productDrafts.find((x) => x.id === id);
+  const draft = draftRow ? productFormSchema.safeParse(draftRow.data) : null;
+  if (draft?.success) {
+    return { id: p.id, status: p.status, publishedAt: p.published_at, updatedAt: draftRow!.updated_at, hasDraft: true, values: draft.data };
+  }
   const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
   return {
     id: p.id,
     status: p.status,
     publishedAt: p.published_at,
     updatedAt: p.updated_at,
+    hasDraft: false,
     values: {
       name: p.name,
       slug: p.slug,
@@ -182,19 +174,19 @@ export async function getAdminProduct(id: string): Promise<AdminProductForm | nu
       is_featured: p.is_featured,
       seo_title: p.seo_title ?? "",
       seo_description: p.seo_description ?? "",
-      categories: sampleProductCategories
+      categories: d.productCategories
         .filter((pc) => pc.product_id === id)
         .map((pc) => ({ category_id: pc.category_id, is_primary: pc.is_primary })),
-      tag_ids: sampleProductTags.filter((pt) => pt.product_id === id).map((pt) => pt.tag_id),
-      images: sampleProductImages
+      tag_ids: d.productTags.filter((pt) => pt.product_id === id).map((pt) => pt.tag_id),
+      images: d.productImages
         .filter((i) => i.product_id === id)
         .sort(byPosition)
         .map((i) => ({ media_id: i.media_id, alt_text: i.alt_text ?? "" })),
-      specs: sampleProductSpecs
+      specs: d.productSpecs
         .filter((s) => s.product_id === id)
         .sort(byPosition)
         .map((s) => ({ label: s.label, value: s.value })),
-      price_options: sampleProductPriceOptions
+      price_options: d.productPriceOptions
         .filter((o) => o.product_id === id)
         .sort(byPosition)
         .map((o) => ({ name: o.name, method: o.method, tiers: priceTiersSchema.parse(o.tiers) })),
@@ -211,19 +203,21 @@ export interface ProductFormChoices {
 }
 
 export async function getProductFormChoices(): Promise<ProductFormChoices> {
-  const name = (id: string | null) => sampleCategories.find((c) => c.id === id)?.name ?? null;
+  const d = await getAdminData();
+  const name = (id: string | null) => d.categories.find((c) => c.id === id)?.name ?? null;
   return {
-    categories: [...sampleCategories]
+    categories: [...d.categories]
       .sort((a, b) => a.position - b.position)
       .map((c) => ({ id: c.id, name: c.name, parentName: name(c.parent_id) })),
-    collections: sampleTags.map((t) => ({ id: t.id, name: t.name })),
-    images: (await mediaRows()).map((m) => toImageData(m)),
-    takenSlugs: sampleProducts.map((p) => ({ id: p.id, slug: p.slug })),
+    collections: d.tags.map((t) => ({ id: t.id, name: t.name })),
+    images: mediaRows(d).map((m) => toImageData(m)),
+    takenSlugs: d.products.map((p) => ({ id: p.id, slug: p.slug })),
   };
 }
 
 export async function getAdminCategoryFilterChoices(): Promise<{ id: string; name: string }[]> {
-  return sampleCategories
+  const d = await getAdminData();
+  return d.categories
     .filter((c) => c.parent_id === null)
     .sort((a, b) => a.position - b.position)
     .map((c) => ({ id: c.id, name: c.name }));
@@ -234,22 +228,26 @@ export async function getAdminCategoryFilterChoices(): Promise<{ id: string; nam
 /* ------------------------------------------------------------------ */
 
 export async function categoryUsage(id: string): Promise<{ products: number; children: number }> {
+  const d = await getAdminData();
   return {
-    products: sampleProductCategories.filter((pc) => pc.category_id === id).length,
-    children: sampleCategories.filter((c) => c.parent_id === id).length,
+    products: d.productCategories.filter((pc) => pc.category_id === id).length,
+    children: d.categories.filter((c) => c.parent_id === id).length,
   };
 }
 
 /** Ids in one list, to check a new order contains exactly these (nothing added or lost). */
 export async function categorySiblingIds(parentId: string | null): Promise<string[]> {
-  return sampleCategories.filter((c) => c.parent_id === parentId).map((c) => c.id);
+  const d = await getAdminData();
+  return d.categories.filter((c) => c.parent_id === parentId).map((c) => c.id);
 }
 export async function collectionIds(): Promise<string[]> {
-  return sampleTags.map((t) => t.id);
+  const d = await getAdminData();
+  return d.tags.map((t) => t.id);
 }
 
 export async function collectionUsage(id: string): Promise<{ products: number }> {
-  return { products: sampleProductTags.filter((pt) => pt.tag_id === id).length };
+  const d = await getAdminData();
+  return { products: d.productTags.filter((pt) => pt.tag_id === id).length };
 }
 
 export interface AdminCategoryItem {
@@ -262,21 +260,22 @@ export interface AdminCategoryItem {
   children: AdminCategoryItem[];
 }
 
-const imageById = (id: string | null) => {
-  const m = id ? sampleMedia.find((x) => x.id === id) : undefined;
+const imageById = (d: AdminData, id: string | null) => {
+  const m = id ? d.media.find((x) => x.id === id) : undefined;
   return m ? toImageData(m) : null;
 };
 
 /** Categories as a two-level tree, in their display order. */
 export async function getAdminCategories(): Promise<AdminCategoryItem[]> {
-  const byPos = [...sampleCategories].sort((a, b) => a.position - b.position);
-  const item = (c: (typeof sampleCategories)[number]): AdminCategoryItem => ({
+  const d = await getAdminData();
+  const byPos = [...d.categories].sort((a, b) => a.position - b.position);
+  const item = (c: CategoryRow): AdminCategoryItem => ({
     id: c.id,
     name: c.name,
     slug: c.slug,
     isVisible: c.is_visible,
-    image: imageById(c.image_id),
-    products: sampleProductCategories.filter((pc) => pc.category_id === c.id).length,
+    image: imageById(d, c.image_id),
+    products: d.productCategories.filter((pc) => pc.category_id === c.id).length,
     children: byPos.filter((x) => x.parent_id === c.id).map(item),
   });
   return byPos.filter((c) => c.parent_id === null).map(item);
@@ -289,11 +288,12 @@ export interface AdminCategoryForm {
 }
 
 export async function getAdminCategory(id: string): Promise<AdminCategoryForm | null> {
-  const c = sampleCategories.find((x) => x.id === id);
+  const d = await getAdminData();
+  const c = d.categories.find((x) => x.id === id);
   if (!c) return null;
   return {
     id: c.id,
-    hasChildren: sampleCategories.some((x) => x.parent_id === id),
+    hasChildren: d.categories.some((x) => x.parent_id === id),
     values: {
       name: c.name,
       slug: c.slug,
@@ -321,7 +321,8 @@ export interface AdminCollectionItem {
 }
 
 export async function getAdminCollections(): Promise<AdminCollectionItem[]> {
-  return [...sampleTags]
+  const d = await getAdminData();
+  return [...d.tags]
     .sort((a, b) => a.position - b.position)
     .map((t) => ({
       id: t.id,
@@ -329,12 +330,13 @@ export async function getAdminCollections(): Promise<AdminCollectionItem[]> {
       slug: t.slug,
       layout: t.layout,
       isVisible: t.is_visible,
-      products: sampleProductTags.filter((pt) => pt.tag_id === t.id).length,
+      products: d.productTags.filter((pt) => pt.tag_id === t.id).length,
     }));
 }
 
 export async function getAdminCollection(id: string): Promise<{ id: string; values: CollectionFormValues } | null> {
-  const t = sampleTags.find((x) => x.id === id);
+  const d = await getAdminData();
+  const t = d.tags.find((x) => x.id === id);
   if (!t) return null;
   return {
     id: t.id,
@@ -351,7 +353,8 @@ export async function getAdminCollection(id: string): Promise<{ id: string; valu
 }
 
 export async function getTakenSlugs(kind: "category" | "collection"): Promise<{ id: string; slug: string }[]> {
-  const rows = kind === "category" ? sampleCategories : sampleTags;
+  const d = await getAdminData();
+  const rows = kind === "category" ? d.categories : d.tags;
   return rows.map((r) => ({ id: r.id, slug: r.slug }));
 }
 
@@ -360,15 +363,8 @@ export async function getTakenSlugs(kind: "category" | "collection"): Promise<{ 
 /* ------------------------------------------------------------------ */
 
 /** Every picture in the media library, newest first (read from Supabase as the signed-in person). */
-async function mediaRows(): Promise<MediaRow[]> {
-  const db = await createServerDb();
-  const { data, error } = await db
-    .from("media")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .order("storage_path");
-  if (error) throw new Error(`Could not read the media library: ${error.message}`);
-  return data as MediaRow[];
+function mediaRows(d: AdminData): MediaRow[] {
+  return [...d.media].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.storage_path.localeCompare(b.storage_path));
 }
 
 export interface MediaUse {
@@ -378,20 +374,21 @@ export interface MediaUse {
 
 /** Everywhere a picture is used (pictures in use cannot be deleted). */
 export async function mediaUsage(id: string): Promise<MediaUse[]> {
+  const d = await getAdminData();
   const uses: MediaUse[] = [];
-  for (const pi of sampleProductImages.filter((i) => i.media_id === id)) {
-    const p = sampleProducts.find((x) => x.id === pi.product_id);
+  for (const pi of d.productImages.filter((i) => i.media_id === id)) {
+    const p = d.products.find((x) => x.id === pi.product_id);
     if (p) uses.push({ label: `Product: ${p.name}`, href: `/admin/products/${p.id}` });
   }
-  for (const c of sampleCategories.filter((x) => x.image_id === id)) {
+  for (const c of d.categories.filter((x) => x.image_id === id)) {
     uses.push({ label: `Category: ${c.name}`, href: `/admin/categories/${c.id}` });
   }
-  for (const m of sampleMenuItems.filter((x) => x.image_id === id)) {
+  for (const m of d.menuItems.filter((x) => x.image_id === id)) {
     uses.push({ label: `Menu: ${m.label}`, href: "/admin/navigation" });
   }
-  const settings = JSON.stringify(sampleSiteSettings.data);
+  const settings = JSON.stringify(d.settings?.data ?? {});
   if (settings.includes(id)) uses.push({ label: "Site settings (logo or sharing picture)", href: "/admin/settings" });
-  for (const page of samplePages) {
+  for (const page of d.pages) {
     if (JSON.stringify(page.content).includes(id)) {
       uses.push({ label: `Page: ${page.title}`, href: page.slug === "home" ? "/admin/homepage" : `/admin/pages/${page.id}` });
     }
@@ -408,8 +405,9 @@ export interface AdminMediaItem extends ImageData {
 }
 
 export async function getAdminMedia(filters: { q?: string; folder?: string } = {}): Promise<AdminMediaItem[]> {
+  const d = await getAdminData();
   const q = (filters.q ?? "").trim().toLowerCase();
-  const rows = (await mediaRows())
+  const rows = mediaRows(d)
     .filter((m) => !filters.folder || m.folder === filters.folder)
     .filter((m) => !q || `${m.file_name} ${m.alt_text}`.toLowerCase().includes(q));
   return Promise.all(
@@ -425,11 +423,13 @@ export async function getAdminMedia(filters: { q?: string; folder?: string } = {
 }
 
 export async function getMediaFolders(): Promise<string[]> {
-  return [...new Set((await mediaRows()).map((m) => m.folder))].sort();
+  const d = await getAdminData();
+  return [...new Set(mediaRows(d).map((m) => m.folder))].sort();
 }
 
 export async function getAdminMediaItem(id: string): Promise<(AdminMediaItem & { usedIn: MediaUse[] }) | null> {
-  const m = (await mediaRows()).find((x) => x.id === id);
+  const d = await getAdminData();
+  const m = mediaRows(d).find((x) => x.id === id);
   if (!m) return null;
   const usedIn = await mediaUsage(id);
   return {
@@ -446,7 +446,8 @@ export async function getAdminMediaItem(id: string): Promise<(AdminMediaItem & {
 
 /** All pictures, for picture pickers. */
 export async function getImageChoices(): Promise<ImageData[]> {
-  return (await mediaRows()).map((m) => toImageData(m));
+  const d = await getAdminData();
+  return mediaRows(d).map((m) => toImageData(m));
 }
 
 /* ------------------------------------------------------------------ */
@@ -472,7 +473,8 @@ export interface AdminPageListItem {
 }
 
 export async function getAdminPages(): Promise<AdminPageListItem[]> {
-  return samplePages.map((p) => ({
+  const d = await getAdminData();
+  return d.pages.map((p) => ({
     id: p.id,
     title: p.title,
     slug: p.slug,
@@ -485,7 +487,8 @@ export async function getAdminPages(): Promise<AdminPageListItem[]> {
 }
 
 export async function getAdminPageMeta(id: string): Promise<{ id: string; title: string; slug: string; isSystem: boolean } | null> {
-  const p = samplePages.find((x) => x.id === id);
+  const d = await getAdminData();
+  const p = d.pages.find((x) => x.id === id);
   return p ? { id: p.id, title: p.title, slug: p.slug, isSystem: p.is_system } : null;
 }
 
@@ -499,7 +502,8 @@ export interface AdminPageForm {
 
 /** One page for the editor (Phase 4: the draft if there is one, else the live page). */
 export async function getAdminPage(idOrSlug: { id: string } | { slug: string }): Promise<AdminPageForm | null> {
-  const p = samplePages.find((x) => ("id" in idOrSlug ? x.id === idOrSlug.id : x.slug === idOrSlug.slug));
+  const d = await getAdminData();
+  const p = d.pages.find((x) => ("id" in idOrSlug ? x.id === idOrSlug.id : x.slug === idOrSlug.slug));
   if (!p) return null;
   return {
     id: p.id,
@@ -530,7 +534,8 @@ export const EMPTY_PAGE_VALUES: PageFormValues = {
 };
 
 export async function getTakenPageSlugs(): Promise<{ id: string; slug: string }[]> {
-  return samplePages.map((p) => ({ id: p.id, slug: p.slug }));
+  const d = await getAdminData();
+  return d.pages.map((p) => ({ id: p.id, slug: p.slug }));
 }
 
 export interface SectionChoices {
@@ -542,12 +547,13 @@ export interface SectionChoices {
 
 /** Lists the section editor chooses from (categories, collections, products, pictures). */
 export async function getSectionChoices(): Promise<SectionChoices> {
+  const d = await getAdminData();
   const { categories, collections, images } = await getProductFormChoices();
   return {
     categories,
     collections,
     images,
-    products: [...sampleProducts].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ id: p.id, name: p.name })),
+    products: [...d.products].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ id: p.id, name: p.name })),
   };
 }
 
@@ -563,7 +569,8 @@ export interface AdminRedirect {
 }
 
 export async function getAdminRedirects(): Promise<AdminRedirect[]> {
-  return [...sampleRedirects]
+  const d = await getAdminData();
+  return [...d.redirects]
     .sort((a, b) => a.from_path.localeCompare(b.from_path))
     .map((r) => ({ id: r.id, fromPath: r.from_path, toPath: r.to_path, statusCode: r.status_code }));
 }
@@ -574,7 +581,11 @@ export async function getAdminRedirects(): Promise<AdminRedirect[]> {
 
 /** Settings for the admin form (Phase 4: the draft if there is one, else the live settings). */
 export async function getAdminSettings(): Promise<SiteSettingsFormValues> {
-  return structuredClone(siteSettingsSchema.parse(sampleSiteSettings.data));
+  const d = await getAdminData();
+  // Unpublished changes first, so the form shows what was last saved.
+  const draft = d.settingsDraft ? siteSettingsSchema.safeParse(d.settingsDraft.data) : null;
+  if (draft?.success) return structuredClone(draft.data);
+  return structuredClone(siteSettingsSchema.parse(d.settings?.data ?? {}));
 }
 
 /* ------------------------------------------------------------------ */
@@ -589,13 +600,15 @@ export interface AdminMenuListItem {
 }
 
 export async function getAdminMenus(): Promise<AdminMenuListItem[]> {
-  return sampleMenus.map((m) => ({ id: m.id, key: m.key, name: m.name, items: sampleMenuItems.filter((i) => i.menu_id === m.id).length }));
+  const d = await getAdminData();
+  return d.menus.map((m) => ({ id: m.id, key: m.key, name: m.name, items: d.menuItems.filter((i) => i.menu_id === m.id).length }));
 }
 
 export async function getAdminMenu(key: string): Promise<{ id: string; key: string; name: string; items: MenuFormItem[] } | null> {
-  const menu = sampleMenus.find((m) => m.key === key);
+  const d = await getAdminData();
+  const menu = d.menus.find((m) => m.key === key);
   if (!menu) return null;
-  const rows = sampleMenuItems.filter((i) => i.menu_id === menu.id).sort((a, b) => a.position - b.position);
+  const rows = d.menuItems.filter((i) => i.menu_id === menu.id).sort((a, b) => a.position - b.position);
   const build = (parentId: string | null): MenuFormItem[] =>
     rows
       .filter((r) => r.parent_id === parentId)
@@ -623,15 +636,16 @@ export interface MenuChoices extends SectionChoices {
 }
 
 export async function getMenuChoices(): Promise<MenuChoices> {
+  const d = await getAdminData();
   const base = await getSectionChoices();
-  return { ...base, pages: samplePages.map((p) => ({ id: p.id, title: p.title })) };
+  return { ...base, pages: d.pages.map((p) => ({ id: p.id, title: p.title })) };
 }
 
 /* ------------------------------------------------------------------ */
 /* Enquiries                                                           */
 /* ------------------------------------------------------------------ */
 
-const profileName = (id: string | null) => sampleProfiles.find((p) => p.id === id)?.full_name ?? null;
+const profileName = (d: AdminData, id: string | null) => d.profiles.find((p) => p.id === id)?.full_name ?? null;
 
 export interface AdminEnquiryListItem {
   id: string;
@@ -647,8 +661,9 @@ export interface AdminEnquiryListItem {
 }
 
 export async function getAdminEnquiries(filters: { status?: string; q?: string } = {}): Promise<AdminEnquiryListItem[]> {
+  const d = await getAdminData();
   const q = filters.q?.trim().toLowerCase() ?? "";
-  return sampleEnquiries
+  return d.enquiries
     .filter((e) => (filters.status ? e.status === filters.status : e.status !== "spam"))
     .filter((e) => !q || [e.reference, e.name, e.email, e.company ?? "", e.message].some((v) => v.toLowerCase().includes(q)))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -660,15 +675,16 @@ export async function getAdminEnquiries(filters: { status?: string; q?: string }
       company: e.company,
       status: e.status,
       createdAt: e.created_at,
-      products: sampleEnquiryItems.filter((i) => i.enquiry_id === e.id).length,
+      products: d.enquiryItems.filter((i) => i.enquiry_id === e.id).length,
       preview: e.message.replace(/\s+/g, " ").slice(0, 140),
-      assignedName: profileName(e.assigned_to),
+      assignedName: profileName(d, e.assigned_to),
     }));
 }
 
 export async function getEnquiryStatusCounts(): Promise<Record<EnquiryStatus, number>> {
+  const d = await getAdminData();
   const counts = { new: 0, in_progress: 0, quoted: 0, won: 0, closed: 0, spam: 0 };
-  for (const e of sampleEnquiries) counts[e.status] += 1;
+  for (const e of d.enquiries) counts[e.status] += 1;
   return counts;
 }
 
@@ -691,7 +707,8 @@ export interface AdminEnquiry {
 }
 
 export async function getAdminEnquiry(id: string): Promise<AdminEnquiry | null> {
-  const e = sampleEnquiries.find((x) => x.id === id);
+  const d = await getAdminData();
+  const e = d.enquiries.find((x) => x.id === id);
   if (!e) return null;
   return {
     id: e.id,
@@ -708,19 +725,21 @@ export async function getAdminEnquiry(id: string): Promise<AdminEnquiry | null> 
     assignedTo: e.assigned_to,
     internalNotes: e.internal_notes,
     createdAt: e.created_at,
-    items: sampleEnquiryItems
+    items: d.enquiryItems
       .filter((i) => i.enquiry_id === e.id)
       .map((i) => ({ id: i.id, productName: i.product_name, productId: i.product_id, quantity: i.quantity, notes: i.notes })),
   };
 }
 
 export async function enquiryExists(id: string): Promise<boolean> {
-  return sampleEnquiries.some((e) => e.id === id);
+  const d = await getAdminData();
+  return d.enquiries.some((e) => e.id === id);
 }
 
 /** Active admins and owners, who can be put in charge of an enquiry. */
 export async function getEnquiryAssignees(): Promise<{ id: string; name: string }[]> {
-  return sampleProfiles.filter((p) => p.is_active && p.role !== "editor").map((p) => ({ id: p.id, name: p.full_name }));
+  const d = await getAdminData();
+  return d.profiles.filter((p) => p.is_active && p.role !== "editor").map((p) => ({ id: p.id, name: p.full_name }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -736,7 +755,8 @@ export interface AdminUser {
 }
 
 export async function getAdminUsers(): Promise<AdminUser[]> {
-  return sampleProfiles.map((p) => ({ id: p.id, email: p.email, name: p.full_name, role: p.role, isActive: p.is_active }));
+  const d = await getAdminData();
+  return d.profiles.map((p) => ({ id: p.id, email: p.email, name: p.full_name, role: p.role, isActive: p.is_active }));
 }
 
 export async function getAdminUser(id: string): Promise<AdminUser | null> {
@@ -804,7 +824,8 @@ function activityHref(type: string, id: string | null): string | null {
 }
 
 export async function getActivity(): Promise<ActivityEntry[]> {
-  return [...sampleActivity]
+  const d = await getAdminData();
+  return [...d.activity]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((a) => {
       const label = typeof a.details.label === "string" ? a.details.label : null;
@@ -813,7 +834,7 @@ export async function getActivity(): Promise<ActivityEntry[]> {
       return {
         id: a.id,
         at: a.created_at,
-        who: profileName(a.actor_id) ?? "Someone (account removed)",
+        who: profileName(d, a.actor_id) ?? "Someone (account removed)",
         what: [ACTION_WORDS[a.action] ?? a.action, entity].filter(Boolean).join(" "),
         label: a.entity_type === "settings" ? "the site settings" : label,
         suffix: role,

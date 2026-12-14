@@ -40,7 +40,7 @@ async function DashboardFrame({ children }: { children: React.ReactNode }) {
     <>
       <p className="hidden rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-foreground sm:block">
         {/* PHASE 4 IN PROGRESS: remove once every admin screen reads and saves to Supabase. */}
-        Being connected: admin screens still show sample content, and changes are not saved yet
+        Being connected: products and picture uploads save for real; other screens don&apos;t save yet
       </p>
       <div className="ml-auto flex items-center gap-2 sm:gap-4">
         <a

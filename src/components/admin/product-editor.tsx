@@ -28,6 +28,8 @@ export interface ProductEditorProps {
     id: string | null;
     status: ContentStatus;
     updatedAt: string | null;
+    /** Saved changes that are not on the website yet. */
+    hasDraft?: boolean;
     values: ProductFormValues;
   };
   choices: {
@@ -483,6 +485,11 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           <div className="space-y-3 rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
             <h2 className="font-heading text-base font-bold text-foreground">Status</h2>
             <p className="text-sm text-foreground">{isNew ? "New product, not saved yet" : <StatusBadge status={product.status} />}</p>
+            {product.hasDraft && (
+              <p className="rounded-[var(--radius-control)] bg-secondary-soft px-3 py-2 text-xs text-foreground">
+                You have saved changes that are <strong>not on the website yet</strong>. Click <strong>Publish</strong> to show them.
+              </p>
+            )}
             {!isNew && product.updatedAt && (
               <p className="text-xs text-muted">Last changed {new Date(product.updatedAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</p>
             )}
