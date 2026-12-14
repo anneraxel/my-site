@@ -267,9 +267,9 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
               </a>
             )}
             {!isNew && (
-              <button type="button" onClick={() => runOther("duplicate")} disabled={pending} className={`${adminIconButton} ${busy === "duplicate" ? "animate-pulse" : ""}`} title="Make a copy">
+              <button type="button" onClick={() => runOther("duplicate")} disabled={pending} className={`inline-flex h-8 items-center gap-1.5 border border-line bg-background px-3 text-sm font-medium hover:border-primary hover:text-primary disabled:opacity-60 ${busy === "duplicate" ? "animate-pulse" : ""}`} title="Make a new product from the last saved version of this one">
                 <AdminIcon name="copy" size={16} />
-                <span className="sr-only">{busy === "duplicate" ? "Making a copy…" : "Make a copy"}</span>
+                {busy === "duplicate" ? "Duplicating…" : "Duplicate"}
               </button>
             )}
             {!isNew && canDelete && (

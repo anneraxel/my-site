@@ -195,7 +195,7 @@ export async function duplicateProduct(id: unknown): Promise<ProductActionResult
   const stored = await storeDraft(db, null, values);
   if (!stored.ok) return stored.result;
   await log(db, "create", stored.id, values.name);
-  return { ok: true, id: stored.id, message: "Copied. The copy is a draft: visitors don't see it until you publish it." };
+  return { ok: true, id: stored.id, message: "Copied. The copy is switched Off, so visitors don't see it yet: change what you need, switch it On and click Save." };
 }
 
 const liveInput = z.object({ id: productIdSchema, live: z.boolean() });

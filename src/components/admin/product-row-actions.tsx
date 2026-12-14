@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteProduct, duplicateProduct, type ProductActionResult } from "@/lib/actions/products";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -10,6 +11,7 @@ import { adminIconButton } from "./admin-table";
 
 /** Edit / Duplicate / Delete for one product in the admin list. */
 export function ProductRowActions({ id, name, canDelete }: { id: string; name: string; canDelete: boolean }) {
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState<ProductActionResult | null>(null);
   const [pending, startTransition] = useTransition();
@@ -20,6 +22,10 @@ export function ProductRowActions({ id, name, canDelete }: { id: string; name: s
     setResult(null);
     startTransition(async () => {
       const r = kind === "duplicate" ? await duplicateProduct(id) : await deleteProduct(id);
+      if (r.ok && kind === "duplicate" && r.id) {
+        router.push(`/admin/products/${r.id}`);
+        return;
+      }
       setResult(r);
       setBusy(null);
       setConfirming(false);
@@ -38,10 +44,10 @@ export function ProductRowActions({ id, name, canDelete }: { id: string; name: s
           className={`${adminIconButton} ${busy === "duplicate" ? "animate-pulse" : ""}`}
           onClick={() => run("duplicate")}
           disabled={pending}
-          title={busy === "duplicate" ? "Making a copy…" : "Make a copy"}
+          title={busy === "duplicate" ? "Duplicating…" : "Duplicate"}
         >
           <AdminIcon name="copy" size={16} />
-          <span className="sr-only">{busy === "duplicate" ? `Making a copy of ${name}…` : `Make a copy of ${name}`}</span>
+          <span className="sr-only">{busy === "duplicate" ? `Duplicating ${name}…` : `Duplicate ${name}`}</span>
         </button>
         {canDelete && (
           <button

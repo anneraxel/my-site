@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
 import { requireRole, roleAtLeast } from "@/lib/auth";
-import { EMPTY_PRODUCT_VALUES } from "@/lib/data/admin";
+import { EMPTY_PRODUCT_VALUES, getAdminProducts } from "@/lib/data/admin";
 import { getProductEditorContext } from "@/lib/admin/product-editor-data";
 import { ProductEditor } from "@/components/admin/product-editor";
+import { StartFromCopy } from "@/components/admin/start-from-copy";
 
 export const metadata: Metadata = { title: "Add product" };
 
 /** /admin/products/new */
 export default async function NewProductPage() {
-  const [session, context] = await Promise.all([requireRole("editor"), getProductEditorContext()]);
+  const [session, context, products] = await Promise.all([
+    requireRole("editor"),
+    getProductEditorContext(),
+    getAdminProducts(),
+  ]);
+  const choices = products
+    .map((p) => ({ id: p.id, name: p.name, code: p.code }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <ProductEditor
-      product={{ id: null, status: "draft", updatedAt: null, values: EMPTY_PRODUCT_VALUES }}
-      canDelete={roleAtLeast(session.role, "admin")}
-      {...context}
-    />
+    <div className="space-y-6">
+      <StartFromCopy products={choices} />
+      <ProductEditor
+        product={{ id: null, status: "draft", updatedAt: null, values: EMPTY_PRODUCT_VALUES }}
+        canDelete={roleAtLeast(session.role, "admin")}
+        {...context}
+      />
+    </div>
   );
 }
