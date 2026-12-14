@@ -5,7 +5,7 @@ import { signIn, type SignInState } from "@/lib/actions/admin-session";
 import { buttonClasses } from "@/components/ui/button";
 
 const inputClass =
-  "mt-1 h-11 w-full rounded-[var(--radius-control)] border border-line bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-2 focus:outline-primary/30";
+  "mt-1 h-11 w-full rounded-[var(--radius-control)] border border-line bg-background px-3 text-sm font-normal text-foreground focus:border-primary focus:outline-2 focus:outline-primary/30";
 
 /** Email + password form for the admin login page. */
 export function LoginForm({ next }: { next: string }) {
