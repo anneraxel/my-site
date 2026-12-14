@@ -10,6 +10,7 @@ import {
   deleteProduct,
   duplicateProduct,
   saveProduct,
+  setProductSortOrder,
   type ProductActionResult,
 } from "@/lib/actions/products";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -32,6 +33,8 @@ export interface ProductEditorProps {
     updatedAt: string | null;
     /** Saved changes that are not on the website yet. */
     hasDraft?: boolean;
+    /** The Sort number (lower comes first on the website). */
+    sortOrder?: number;
     values: ProductFormValues;
   };
   choices: {
@@ -72,8 +75,17 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const [confirmLeave, setConfirmLeave] = useState<"reset" | "back" | null>(null);
   const [form, setForm] = useState<FormState>(() => toFormState(product.values));
   const [matrix, setMatrix] = useState<PriceMatrix>(() => toMatrix(product.values.price_options));
+  // The Sort number is saved separately from the rest (it isn't part of the product's saved versions).
+  const [sort, setSort] = useState(String(product.sortOrder ?? 0));
   /** How the form looked at the last save (or when the page opened): what Reset goes back to. */
-  const [lastSaved, setLastSaved] = useState(() => ({ form: toFormState(product.values), matrix: toMatrix(product.values.price_options), live: product.id === null || product.status === "published" }));
+  const [lastSaved, setLastSaved] = useState(() => ({
+    form: toFormState(product.values),
+    matrix: toMatrix(product.values.price_options),
+    live: product.id === null || product.status === "published",
+    sort: String(product.sortOrder ?? 0),
+  }));
+  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [moreCategoriesOpen, setMoreCategoriesOpen] = useState(false);
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<ProductActionResult | null>(null);
@@ -131,22 +143,27 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
   const submit = (then: "save" | "back" | "continue") => {
     setResult(null);
     const local = productFormSchema.safeParse(values());
-    if (!local.success) {
-      const errs: Record<string, string> = {};
-      for (const issue of local.error.issues) errs[issue.path.join(".")] ??= issue.message;
-      showErrors(errs);
-      setResult({ ok: false, message: "Please fix the highlighted fields." });
-      return;
+    const errs: Record<string, string> = {};
+    if (!local.success) for (const issue of local.error.issues) errs[issue.path.join(".")] ??= issue.message;
+    const sortNumber = Number(sort.trim());
+    if (sort.trim() === "" || !Number.isInteger(sortNumber) || sortNumber < 0 || sortNumber > 9999) {
+      errs.sort_order = "Use a whole number from 0 to 9999";
     }
-    if (slugTakenBy) {
-      showErrors({ slug: "Another product already uses this web address" });
+    if (slugTakenBy) errs.slug ??= "Another product already uses this web address";
+    if (Object.keys(errs).length > 0) {
+      showErrors(errs);
       setResult({ ok: false, message: "Please fix the highlighted fields." });
       return;
     }
     setErrors({});
     setBusy(then);
     startTransition(async () => {
-      const r = await saveProduct({ id: savedId, values: values(), live });
+      let r = await saveProduct({ id: savedId, values: values(), live });
+      const productId = r.id ?? savedId;
+      if (r.ok && productId && sortNumber !== Number(lastSaved.sort)) {
+        const s = await setProductSortOrder({ id: productId, sortOrder: sortNumber });
+        if (!s.ok) r = { ok: false, id: r.id, message: `Your changes were saved, but the Sort number wasn't: ${s.message}` };
+      }
       setResult(r);
       if (!r.ok && r.fieldErrors) showErrors(r.fieldErrors);
       // A new product exists from now on (even if a later step failed): later saves update it.
@@ -156,7 +173,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
       }
       if (r.ok) {
         setDirty(false);
-        setLastSaved({ form, matrix, live });
+        setLastSaved({ form, matrix, live, sort: String(sortNumber) });
         if (then === "back") router.push("/admin/products");
         else {
           if (then === "continue") {
@@ -175,6 +192,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
     setForm(lastSaved.form);
     setMatrix(lastSaved.matrix);
     setLive(lastSaved.live);
+    setSort(lastSaved.sort);
     setErrors({});
     setResult(null);
     setDirty(false);
@@ -201,20 +219,29 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
     });
   };
 
-  /* ---- categories ---- */
-  const checkedCategoryIds = form.categories.map((c) => c.category_id);
-  const toggleCategory = (id: string, on: boolean) => {
-    const next = on
-      ? [...form.categories, { category_id: id, is_primary: form.categories.length === 0 }]
-      : form.categories.filter((c) => c.category_id !== id);
-    if (next.length > 0 && !next.some((c) => c.is_primary)) next[0] = { ...next[0], is_primary: true };
-    set("categories", next);
+  /* ---- categories: one Default (the "main" one) plus any Associated ones ---- */
+  const defaultCategoryId = form.categories.find((c) => c.is_primary)?.category_id ?? "";
+  const setDefaultCategory = (id: string) => {
+    const others = form.categories.filter((c) => !c.is_primary && c.category_id !== id);
+    set("categories", id ? [{ category_id: id, is_primary: true }, ...others] : others);
   };
-  const setPrimary = (id: string) =>
+  const toggleAssociated = (id: string, on: boolean) =>
     set(
       "categories",
-      form.categories.map((c) => ({ ...c, is_primary: c.category_id === id })),
+      on
+        ? [...form.categories, { category_id: id, is_primary: false }]
+        : form.categories.filter((c) => c.category_id !== id || c.is_primary),
     );
+  const categoryCheckState = (id: string) => ({
+    checked: id === defaultCategoryId || form.categories.some((c) => c.category_id === id && !c.is_primary),
+    disabled: id === defaultCategoryId,
+    note: id === defaultCategoryId ? "Default" : undefined,
+    onToggle: toggleAssociated,
+  });
+  const associatedNames = form.categories
+    .filter((c) => !c.is_primary)
+    .map((c) => choices.categories.find((x) => x.id === c.category_id)?.name)
+    .filter((n): n is string => Boolean(n));
   const mainCategories = choices.categories.filter((c) => c.parentName === null);
   const childrenOf = (name: string) => choices.categories.filter((c) => c.parentName === name);
 
@@ -222,8 +249,8 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
 
   /* ---- details (specs) ---- */
-  const input = (name: keyof FormState) =>
-    `mt-1 h-10 w-full rounded-[var(--radius-control)] border bg-background px-3 text-sm font-normal ${
+  const input = (name: keyof FormState | "sort_order") =>
+    `h-10 w-full rounded-[var(--radius-control)] border bg-background px-3 text-sm font-normal ${
       errors[name as string] ? "border-red-600" : "border-line"
     }`;
   const errorText = (key: string) =>
@@ -251,21 +278,41 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           submit("save");
         }}
       >
-        {/* Title and buttons stay at the top while scrolling */}
-        <div className="z-30 -mx-4 mb-4 lg:sticky lg:top-16 border-b border-line bg-surface/95 px-4 pt-1 pb-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {/* Tabs, title and buttons stay at the top while scrolling */}
+        <div className="z-30 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 pt-2 pb-3 backdrop-blur sm:-mx-6 sm:px-6 lg:sticky lg:top-16 lg:-mx-8 lg:px-8">
+          <ProductTabBar
+            tab={tab}
+            onChange={setTab}
+            errorCounts={errorCounts}
+            viewHref={!isNew && product.status === "published" ? `/products/${product.values.slug}` : null}
+          />
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="min-w-0 font-heading text-2xl font-light text-primary sm:text-3xl">
-              {isNew ? "Add product" : "Product"}
-              {!isNew && (
+              {isNew ? "Add Product" : "Edit Product"}
+              {form.name && (
                 <span className="ml-2 text-lg sm:text-xl">
                   <span aria-hidden="true">» </span>
-                  {form.name || "Untitled product"}
+                  {form.name}
                 </span>
               )}
             </h1>
+            <span
+              title={live ? "On website" : "Hidden from the website"}
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-white ${live ? "bg-emerald-600" : "bg-red-600"}`}
+            >
+              <AdminIcon name={live ? "check" : "cross"} size={14} />
+              <span className="sr-only">{live ? "On website" : "Hidden from the website"}</span>
+            </span>
             {!isNew && product.status === "published" && (
-              <a href={`/products/${product.values.slug}`} target="_blank" rel="noopener noreferrer" className={adminIconButton} title="View on website">
-                <AdminIcon name="globe" size={16} />
+              <a
+                href={`/products/${product.values.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:text-primary-strong"
+                title="View on website"
+              >
+                <AdminIcon name="eye" size={24} />
                 <span className="sr-only">View on website (opens in a new tab)</span>
               </a>
             )}
@@ -283,20 +330,6 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
             )}
 
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              <span className="mr-1 flex items-center gap-2 text-sm font-bold text-foreground">
-                On website
-                <OnOffSwitch
-                  on={live}
-                  label="Show this product on the website"
-                  onToggle={() => {
-                    setLive((v) => !v);
-                    setDirty(true);
-                  }}
-                  onTitle="On: visitors see this product after you save"
-                  offTitle="Off: hidden from visitors after you save"
-                  width="w-auto"
-                />
-              </span>
               <button type="submit" disabled={pending} aria-busy={busy === "save"} className={`${saveButton} bg-primary hover:bg-primary-strong`}>
                 <AdminIcon name="check" size={16} /> {busy === "save" ? "Saving…" : "Save"}
               </button>
@@ -332,103 +365,177 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           </p>
         )}
 
-        <ProductTabBar tab={tab} onChange={setTab} errorCounts={errorCounts} />
-
         <div className="mt-6">
           <div role="tabpanel" id={`tab-details`} aria-labelledby={`tab-details-button`} hidden={tab !== "details"} className="space-y-6">
-            <Card title="Basic details">
-              <label className="block text-sm font-bold text-foreground">
-                Product name <Required />
-                <input value={form.name} onChange={(e) => setName(e.target.value)} className={input("name")} {...a11y("name")} />
-              </label>
-              {errorText("name")}
+            <section className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-background shadow-sm shadow-black/5">
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={detailsOpen}
+                  aria-controls="product-details-body"
+                  onClick={() => setDetailsOpen((o) => !o)}
+                  className="flex w-full items-center gap-2 border-b border-line bg-surface px-5 py-3 text-left font-heading text-base font-bold text-primary"
+                >
+                  <AdminIcon name="menu" size={16} />
+                  Product Details
+                  <span className="ml-auto flex size-7 items-center justify-center rounded-[4px] border border-line bg-background" title={detailsOpen ? "Fold away" : "Show"}>
+                    <AdminIcon name="chevronDown" size={16} className={detailsOpen ? "rotate-180" : ""} />
+                  </span>
+                </button>
+              </h2>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-sm font-bold text-foreground">
-                    Product code
-                    <input value={form.code} onChange={(e) => set("code", e.target.value)} placeholder="e.g. VM-PS011" className={input("code")} />
-                  </label>
+              <div id="product-details-body" hidden={!detailsOpen} className="space-y-5 p-5">
+                <FieldRow label="Product Name" htmlFor="p-name" required>
+                  <input id="p-name" value={form.name} onChange={(e) => setName(e.target.value)} className={input("name")} {...a11y("name")} />
+                  {errorText("name")}
+                </FieldRow>
+
+                <FieldRow label="Product Code" htmlFor="p-code">
+                  <input id="p-code" value={form.code} onChange={(e) => set("code", e.target.value)} placeholder="e.g. VM-PS011" className={input("code")} {...a11y("code")} />
                   {errorText("code")}
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-foreground">
-                    Web address <Required />
-                    <span className="mt-1 flex items-center">
-                      <span className="flex h-10 items-center rounded-l-[var(--radius-control)] border border-r-0 border-line bg-surface px-2 text-xs text-muted">
-                        /products/
-                      </span>
-                      <input
-                        value={form.slug}
-                        onChange={(e) => {
-                          setSlugTouched(true);
-                          set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
-                        }}
-                        className={`${input("slug")} mt-0 rounded-l-none`}
-                        {...a11y("slug")}
-                      />
+                </FieldRow>
+
+                <FieldRow label="URL" htmlFor="p-slug" required>
+                  <span className="flex items-center">
+                    <span className="flex h-10 items-center rounded-l-[var(--radius-control)] border border-r-0 border-line bg-surface px-2 text-xs text-muted">
+                      /products/
                     </span>
-                  </label>
+                    <input
+                      id="p-slug"
+                      value={form.slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+                      }}
+                      className={`${input("slug")} rounded-l-none`}
+                      {...a11y("slug")}
+                    />
+                  </span>
                   {errorText("slug")}
                   {!errors.slug && slugTakenBy && (
                     <p className="mt-1 text-xs font-bold text-red-700">Another product already uses this web address.</p>
                   )}
+                  <p className="mt-1 text-xs text-muted">
+                    Must be different for every product. It is filled in from the product name; only small letters, numbers and dashes.
+                  </p>
                   {!isNew && product.values.slug !== form.slug && !errors.slug && (
-                    <p className="mt-1 text-xs text-muted">The old address will send visitors here automatically.</p>
+                    <p className="mt-1 text-xs font-bold text-primary">The old address will send visitors here automatically.</p>
                   )}
-                </div>
+                </FieldRow>
+
+                <FieldRow label="Short Description" htmlFor="p-short">
+                  <textarea
+                    id="p-short"
+                    value={form.short_description}
+                    onChange={(e) => set("short_description", e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    className={`${input("short_description")} h-auto py-2`}
+                  />
+                  <p className="mt-1 text-xs text-muted">Shown under the name in search results. {form.short_description.length}/500</p>
+                </FieldRow>
+
+                <FieldRow label="Default Category" htmlFor="p-category" required>
+                  <select
+                    id="p-category"
+                    value={form.categories.find((c) => c.is_primary)?.category_id ?? ""}
+                    onChange={(e) => setDefaultCategory(e.target.value)}
+                    className={input("categories")}
+                    {...a11y("categories")}
+                  >
+                    <option value="">Choose a category…</option>
+                    {mainCategories.map((main) => (
+                      <optgroup key={main.id} label={main.name}>
+                        <option value={main.id}>{main.name}</option>
+                        {childrenOf(main.name).map((child) => (
+                          <option key={child.id} value={child.id}>
+                            {main.name} › {child.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {errorText("categories")}
+                  <p className="mt-1 text-xs text-muted">Where the product is listed first, and the path shown above its name.</p>
+                </FieldRow>
+
+                <FieldRow label="Associated Category" labelId="p-more-categories">
+                  <button
+                    type="button"
+                    aria-labelledby="p-more-categories p-more-categories-value"
+                    aria-expanded={moreCategoriesOpen}
+                    aria-controls="p-more-categories-list"
+                    onClick={() => setMoreCategoriesOpen((o) => !o)}
+                    className={`${input("tag_ids")} flex items-center justify-between gap-2 text-left`}
+                  >
+                    <span id="p-more-categories-value" className="truncate">
+                      {associatedNames.length === 0 ? "None selected" : associatedNames.join(", ")}
+                    </span>
+                    <AdminIcon name="chevronDown" size={16} className={`shrink-0 text-muted ${moreCategoriesOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  <div
+                    id="p-more-categories-list"
+                    hidden={!moreCategoriesOpen}
+                    className="mt-1 grid gap-3 rounded-[var(--radius-control)] border border-line p-3 sm:grid-cols-2 xl:grid-cols-3"
+                  >
+                    {mainCategories.map((main) => (
+                      <fieldset key={main.id}>
+                        <legend className="sr-only">{main.name}</legend>
+                        <CategoryCheck id={main.id} name={main.name} bold {...categoryCheckState(main.id)} />
+                        {childrenOf(main.name).length > 0 && (
+                          <div className="mt-1.5 ml-2 space-y-1.5 border-l border-line pl-3">
+                            {childrenOf(main.name).map((child) => (
+                              <CategoryCheck key={child.id} id={child.id} name={child.name} {...categoryCheckState(child.id)} />
+                            ))}
+                          </div>
+                        )}
+                      </fieldset>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs text-muted">Other categories the product also appears in.</p>
+                </FieldRow>
+
+                <FieldRow label="Sort" htmlFor="p-sort">
+                  <input
+                    id="p-sort"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={9999}
+                    step={1}
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      setDirty(true);
+                      if (errors.sort_order) setErrors((x) => withoutKey(x, "sort_order"));
+                    }}
+                    className={`${input("sort_order")} max-w-28`}
+                    {...a11y("sort_order")}
+                  />
+                  {errorText("sort_order")}
+                  <p className="mt-1 text-xs text-muted">Lower numbers show first on the website.</p>
+                </FieldRow>
+
+                <FieldRow label="Status" labelId="p-status">
+                  <div className="flex h-10 items-center gap-3">
+                    <OnOffSwitch
+                      on={live}
+                      label="Show this product on the website"
+                      onToggle={() => {
+                        setLive((v) => !v);
+                        setDirty(true);
+                      }}
+                      onTitle="On: visitors see this product after you save"
+                      offTitle="Off: hidden from visitors after you save"
+                      width="w-auto"
+                    />
+                    <span className="text-sm text-muted">
+                      {live ? "On: shown on the website after you click Save" : "Off: hidden from visitors after you click Save"}
+                    </span>
+                  </div>
+                </FieldRow>
               </div>
-
-              <label className="block text-sm font-bold text-foreground">
-                Short description
-                <textarea
-                  value={form.short_description}
-                  onChange={(e) => set("short_description", e.target.value)}
-                  rows={2}
-                  maxLength={500}
-                  className={`${input("short_description")} h-auto py-2`}
-                />
-              </label>
-              <p className="text-xs text-muted">Shown under the name in search results. {form.short_description.length}/500</p>
-            </Card>
-
-            <Card title="Category" description="Tick every category this product belongs to. The one marked Main decides where it is listed first and its breadcrumb.">
-              <fieldset>
-                <legend className="sr-only">Categories</legend>
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {mainCategories.map((main) => (
-                    <li key={main.id} className="rounded-[var(--radius-control)] border border-line p-3">
-                      <CategoryCheck
-                        id={main.id}
-                        name={main.name}
-                        bold
-                        checked={checkedCategoryIds.includes(main.id)}
-                        primary={form.categories.some((c) => c.category_id === main.id && c.is_primary)}
-                        onToggle={toggleCategory}
-                        onPrimary={setPrimary}
-                      />
-                      {childrenOf(main.name).length > 0 && (
-                        <ul className="mt-2 ml-6 space-y-1.5 border-l border-line pl-3">
-                          {childrenOf(main.name).map((child) => (
-                            <li key={child.id}>
-                              <CategoryCheck
-                                id={child.id}
-                                name={child.name}
-                                checked={checkedCategoryIds.includes(child.id)}
-                                primary={form.categories.some((c) => c.category_id === child.id && c.is_primary)}
-                                onToggle={toggleCategory}
-                                onPrimary={setPrimary}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
-              {errorText("categories")}
-            </Card>
+            </section>
           </div>
           <div role="tabpanel" id={`tab-description`} aria-labelledby={`tab-description-button`} hidden={tab !== "description"} className="space-y-6">
             <Card title="Product details" description="The table on the product page, e.g. Colours, Sizes, Material.">
@@ -461,41 +568,40 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
           </div>
           <div role="tabpanel" id={`tab-price`} aria-labelledby={`tab-price-button`} hidden={tab !== "price"} className="space-y-6">
             <Card title="Price & ordering">
-              <label className="block text-sm font-bold text-foreground">
-                “From” price per piece (incl. {tax.label})
-                <span className="mt-1 flex items-center gap-2">
+              <FieldRow label={`“From” Price (incl. ${tax.label})`} htmlFor="p-price">
+                <span className="flex items-center gap-2">
                   <span className="text-sm text-muted">{currencySymbol}</span>
                   <input
+                    id="p-price"
                     value={form.price_from}
                     onChange={(e) => set("price_from", e.target.value.replace(/[^\d.]/g, ""))}
                     inputMode="decimal"
                     placeholder="e.g. 12.00"
-                    className={`${input("price_from")} mt-0`}
+                    className={`${input("price_from")} max-w-48`}
                     {...a11y("price_from")}
                   />
                 </span>
-              </label>
-              {errorText("price_from")}
-              <p className="text-xs text-muted">Shown on product cards as “From {currencySymbol}12.00 /pc”. Leave empty to show “Request a quote”.</p>
+                {errorText("price_from")}
+                <p className="mt-1 text-xs text-muted">Per piece. Shown on product cards as “From {currencySymbol}12.00 /pc”. Leave empty to show “Request a quote”.</p>
+              </FieldRow>
 
-              <label className="block text-sm font-bold text-foreground">
-                Minimum order (pieces)
+              <FieldRow label="Minimum Order" htmlFor="p-moq">
                 <input
+                  id="p-moq"
                   value={form.min_order_qty}
                   onChange={(e) => set("min_order_qty", e.target.value.replace(/[^\d]/g, ""))}
                   inputMode="numeric"
                   placeholder="e.g. 20"
-                  className={input("min_order_qty")}
+                  className={`${input("min_order_qty")} max-w-48`}
                   {...a11y("min_order_qty")}
                 />
-              </label>
-              {errorText("min_order_qty")}
+                {errorText("min_order_qty")}
+                <p className="mt-1 text-xs text-muted">In pieces.</p>
+              </FieldRow>
 
-              <label className="block text-sm font-bold text-foreground">
-                Lead time
-                <input value={form.lead_time} onChange={(e) => set("lead_time", e.target.value)} placeholder="e.g. 7–14 working days" className={input("lead_time")} />
-              </label>
-
+              <FieldRow label="Lead Time" htmlFor="p-lead">
+                <input id="p-lead" value={form.lead_time} onChange={(e) => set("lead_time", e.target.value)} placeholder="e.g. 7–14 working days" className={input("lead_time")} />
+              </FieldRow>
             </Card>
 
             <Card
@@ -513,8 +619,8 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
                 <p className="text-xs text-muted">Last changed {new Date(product.updatedAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}</p>
               )}
               <p className="text-xs text-muted">
-                <strong>Save</strong> puts your changes on the website straight away when the product is switched <strong>On</strong> (top of the
-                screen). Switch it <strong>Off</strong> to hide it from visitors; your details stay saved.
+                <strong>Save</strong> puts your changes on the website straight away when the product is switched <strong>On</strong> (Edit tab ›
+                Status). Switch it <strong>Off</strong> to hide it from visitors; your details stay saved.
               </p>
             </Card>
 
@@ -536,28 +642,28 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
             </Card>
 
             <Card title="Badge & sorting">
-              <label className="block text-sm font-bold text-foreground">
-                Badge
-                <input value={form.badge} onChange={(e) => set("badge", e.target.value)} placeholder="e.g. Best Seller, Custom-Made" maxLength={40} className={input("badge")} />
-              </label>
-              <p className="text-xs text-muted">A small label on the product picture. Leave empty for none.</p>
+              <FieldRow label="Badge" htmlFor="p-badge">
+                <input id="p-badge" value={form.badge} onChange={(e) => set("badge", e.target.value)} placeholder="e.g. Best Seller, Custom-Made" maxLength={40} className={input("badge")} />
+                <p className="mt-1 text-xs text-muted">A small label on the product picture. Leave empty for none.</p>
+              </FieldRow>
 
-              <label className="flex items-center gap-2 text-sm text-foreground">
-                <input type="checkbox" checked={form.is_featured} onChange={(e) => set("is_featured", e.target.checked)} className="size-4 accent-primary" />
-                Show first when sorting by “Featured”
-              </label>
+              <FieldRow label="Featured" labelId="p-featured">
+                <label className="flex h-10 items-center gap-2 text-sm text-foreground">
+                  <input type="checkbox" checked={form.is_featured} onChange={(e) => set("is_featured", e.target.checked)} className="size-4 accent-primary" />
+                  Show first when sorting by “Featured”
+                </label>
+              </FieldRow>
             </Card>
           </div>
           <div role="tabpanel" id={`tab-google`} aria-labelledby={`tab-google-button`} hidden={tab !== "google"} className="space-y-6">
             <Card title="Google search" description="How this product can appear in Google. Leave empty to use the name and short description.">
-              <label className="block text-sm font-bold text-foreground">
-                Google title
-                <input value={form.seo_title} onChange={(e) => set("seo_title", e.target.value)} maxLength={120} placeholder={form.name} className={input("seo_title")} />
-              </label>
-              <p className="text-xs text-muted">{form.seo_title.length}/60 recommended</p>
-              <label className="block text-sm font-bold text-foreground">
-                Google description
+              <FieldRow label="Google Title" htmlFor="p-seo-title">
+                <input id="p-seo-title" value={form.seo_title} onChange={(e) => set("seo_title", e.target.value)} maxLength={120} placeholder={form.name} className={input("seo_title")} />
+                <p className="mt-1 text-xs text-muted">{form.seo_title.length}/60 recommended</p>
+              </FieldRow>
+              <FieldRow label="Google Description" htmlFor="p-seo-description">
                 <textarea
+                  id="p-seo-description"
                   value={form.seo_description}
                   onChange={(e) => set("seo_description", e.target.value)}
                   rows={3}
@@ -565,14 +671,15 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
                   placeholder={form.short_description}
                   className={`${input("seo_description")} h-auto py-2`}
                 />
-              </label>
-              <p className="text-xs text-muted">{form.seo_description.length}/155 recommended</p>
-              <div className="rounded-[var(--radius-control)] border border-line bg-surface p-4" aria-label="Google preview">
-                <p className="text-xs text-muted">Preview</p>
-                <p className="mt-1 truncate text-base text-[#1a0dab]">{previewTitle} | VMOM</p>
-                <p className="truncate text-xs text-emerald-800">/products/{form.slug || "web-address"}</p>
-                <p className="mt-0.5 line-clamp-2 text-sm text-foreground">{previewDescription}</p>
-              </div>
+                <p className="mt-1 text-xs text-muted">{form.seo_description.length}/155 recommended</p>
+              </FieldRow>
+              <FieldRow label="Preview" labelId="p-seo-preview">
+                <div className="rounded-[var(--radius-control)] border border-line bg-surface p-4">
+                  <p className="truncate text-base text-[#1a0dab]">{previewTitle} | VMOM</p>
+                  <p className="truncate text-xs text-emerald-800">/products/{form.slug || "web-address"}</p>
+                  <p className="mt-0.5 line-clamp-2 text-sm text-foreground">{previewDescription}</p>
+                </div>
+              </FieldRow>
             </Card>
           </div>
         </div>
@@ -609,7 +716,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
 
 function Card({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 overflow-hidden rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
+    <section className="space-y-4 overflow-hidden rounded-[var(--radius-card)] border border-line bg-background p-5 shadow-sm shadow-black/5">
       <div className="-mx-5 -mt-5 mb-4 border-b border-line bg-surface px-5 py-3">
         <h2 className="font-heading text-base font-bold text-primary">{title}</h2>
         {description && <p className="text-xs text-muted">{description}</p>}
@@ -632,33 +739,78 @@ function CategoryCheck({
   id,
   name,
   checked,
-  primary,
+  disabled = false,
+  note,
   onToggle,
-  onPrimary,
   bold = false,
 }: {
   id: string;
   name: string;
   bold?: boolean;
   checked: boolean;
-  primary: boolean;
+  disabled?: boolean;
+  note?: string;
   onToggle: (id: string, on: boolean) => void;
-  onPrimary: (id: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <label className={`flex flex-1 items-center gap-2 text-foreground ${bold ? "font-bold" : ""}`}>
-        <input type="checkbox" checked={checked} onChange={(e) => onToggle(id, e.target.checked)} className="size-4 accent-primary" />
-        {name}
-      </label>
-      {checked &&
-        (primary ? (
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-on-secondary">Main</span>
-        ) : (
-          <button type="button" onClick={() => onPrimary(id)} className="text-xs font-bold text-primary hover:underline">
-            Make main<span className="sr-only"> category: {name}</span>
-          </button>
-        ))}
+    <label className={`flex items-center gap-2 text-sm text-foreground ${bold ? "font-bold" : ""} ${disabled ? "opacity-70" : ""}`}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onToggle(id, e.target.checked)}
+        className="size-4 accent-primary"
+      />
+      {name}
+      {note && <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-on-secondary">{note}</span>}
+    </label>
+  );
+}
+
+/**
+ * One form line: the name on the left (right-aligned), the box on the right,
+ * like the reference admin. On phones the name sits above the box.
+ * Use htmlFor for a single input, or labelId for a group (switch, tick list).
+ */
+function FieldRow({
+  label,
+  htmlFor,
+  labelId,
+  required = false,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  labelId?: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
+  const text = (
+    <>
+      {label}
+      {required && (
+        <>
+          {" "}
+          <Required />
+        </>
+      )}
+    </>
+  );
+  const labelClass = "text-sm font-bold text-foreground sm:pt-2.5 sm:text-right";
+  return (
+    <div className="grid gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={labelClass}>
+          {text}
+        </label>
+      ) : (
+        <span id={labelId} className={labelClass}>
+          {text}
+        </span>
+      )}
+      <div role={labelId ? "group" : undefined} aria-labelledby={labelId} className="min-w-0">
+        {children}
+      </div>
     </div>
   );
 }
@@ -674,7 +826,7 @@ function withoutKey(errors: Record<string, string>, key: string): Record<string,
 
 /** The tabs, their icons, and which form fields live on each (to count errors per tab). */
 const PRODUCT_TABS: { id: ProductTab; label: string; icon: AdminIconName; fields: string[] }[] = [
-  { id: "details", label: "Details", icon: "pencil", fields: ["name", "code", "slug", "short_description", "categories"] },
+  { id: "details", label: "Edit", icon: "pencil", fields: ["name", "code", "slug", "short_description", "categories", "sort_order"] },
   { id: "description", label: "Description", icon: "file", fields: ["specs", "description"] },
   { id: "pictures", label: "Pictures", icon: "image", fields: ["images"] },
   { id: "price", label: "Price", icon: "dollar", fields: ["price_from", "min_order_qty", "lead_time", "price_options"] },
@@ -692,8 +844,21 @@ function countErrors(errors: Record<string, string>): Record<ProductTab, number>
   return counts;
 }
 
-/** Row of tabs with an icon above each name, like a folder's index tabs. */
-function ProductTabBar({ tab, onChange, errorCounts }: { tab: ProductTab; onChange: (t: ProductTab) => void; errorCounts: Record<ProductTab, number> }) {
+/**
+ * Row of tabs with an icon above each name, like a folder's index tabs.
+ * "View" (first) opens the product on the website when it is switched on.
+ */
+function ProductTabBar({
+  tab,
+  onChange,
+  errorCounts,
+  viewHref,
+}: {
+  tab: ProductTab;
+  onChange: (t: ProductTab) => void;
+  errorCounts: Record<ProductTab, number>;
+  viewHref: string | null;
+}) {
   const move = (e: KeyboardEvent, i: number) => {
     const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
     if (next === null) return;
@@ -703,7 +868,29 @@ function ProductTabBar({ tab, onChange, errorCounts }: { tab: ProductTab; onChan
     document.getElementById(`tab-${t.id}-button`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Product sections" className="flex gap-1 overflow-x-auto border-b border-line">
+    <div className="flex overflow-x-auto border-b border-line">
+      {viewHref ? (
+        <a
+          href={viewHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="View on website"
+          className={`${tabClass} border-line bg-surface text-muted hover:bg-background hover:text-primary`}
+        >
+          <AdminIcon name="eye" size={18} />
+          View
+          <span className="sr-only"> on website (opens in a new tab)</span>
+        </a>
+      ) : (
+        <span
+          title="Switch the product On and save it to view it on the website"
+          className={`${tabClass} cursor-not-allowed border-line bg-surface text-muted/60`}
+        >
+          <AdminIcon name="eye" size={18} />
+          View
+        </span>
+      )}
+      <div role="tablist" aria-label="Product sections" className="flex">
       {PRODUCT_TABS.map((t, i) => {
         const active = t.id === tab;
         const count = errorCounts[t.id];
@@ -718,13 +905,13 @@ function ProductTabBar({ tab, onChange, errorCounts }: { tab: ProductTab; onChan
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => move(e, i)}
-            className={`relative -mb-px flex min-w-24 shrink-0 flex-col items-center gap-1 rounded-t-[4px] border px-4 pt-3 pb-2 text-sm ${
+            className={`${tabClass} ${
               active
                 ? "border-line border-t-primary border-b-background bg-background font-bold text-primary shadow-[inset_0_2px_0_var(--color-primary)]"
                 : "border-line bg-surface text-muted hover:bg-background hover:text-primary"
             }`}
           >
-            <AdminIcon name={t.icon} size={20} />
+            <AdminIcon name={t.icon} size={18} />
             {t.label}
             {count > 0 && (
               <span className="absolute top-1 right-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] leading-[18px] font-bold text-white">
@@ -735,9 +922,13 @@ function ProductTabBar({ tab, onChange, errorCounts }: { tab: ProductTab; onChan
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
+
+/** One tab: icon above the name, joined to its neighbours like the reference. */
+const tabClass = "relative -mb-px -ml-px flex min-w-20 shrink-0 flex-col items-center gap-0.5 border px-3 pt-2 pb-1.5 text-xs first:ml-0";
 
 /* Header buttons, like the reference design: solid coloured Save buttons and plain Reset / Back. */
 const saveButton =

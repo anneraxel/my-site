@@ -146,6 +146,8 @@ export interface AdminProductForm {
   updatedAt: string | null;
   /** There are saved changes that are not on the website yet. */
   hasDraft: boolean;
+  /** The Sort number (lower comes first on the website). */
+  sortOrder: number;
   values: ProductFormValues;
 }
 
@@ -182,7 +184,7 @@ export async function getAdminProduct(id: string): Promise<AdminProductForm | nu
   const draftRow = d.productDrafts.find((x) => x.id === id);
   const draft = draftRow ? productFormSchema.safeParse(draftRow.data) : null;
   if (draft?.success) {
-    return { id: p.id, status: p.status, publishedAt: p.published_at, updatedAt: draftRow!.updated_at, hasDraft: true, values: draft.data };
+    return { id: p.id, status: p.status, publishedAt: p.published_at, updatedAt: draftRow!.updated_at, hasDraft: true, sortOrder: p.sort_order, values: draft.data };
   }
   const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
   return {
@@ -191,6 +193,7 @@ export async function getAdminProduct(id: string): Promise<AdminProductForm | nu
     publishedAt: p.published_at,
     updatedAt: p.updated_at,
     hasDraft: false,
+    sortOrder: p.sort_order,
     values: {
       name: p.name,
       slug: p.slug,
