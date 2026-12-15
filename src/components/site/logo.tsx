@@ -4,8 +4,8 @@ import type { Branding } from "@/lib/data/settings";
 
 /**
  * Logo + site name, both from site settings.
- * `tone="light"` is for dark backgrounds: the logo sits on a white tile so
- * the navy part stays visible whatever the background colour is.
+ * `tone="light"` is for dark backgrounds (the footer): the logo is shown all
+ * in white. This needs a logo picture with a see-through background.
  */
 export function Logo({
   branding,
@@ -29,7 +29,7 @@ export function Logo({
       aria-label={`${settings.site_name} home`}
     >
       {logo && (
-        <span className={tone === "light" ? "rounded-xl bg-white p-2" : undefined}>
+        <span>
           <Image
             src={logo.src}
             alt=""
@@ -37,7 +37,7 @@ export function Logo({
             height={height}
             unoptimized={logo.isSvg}
             priority
-            style={{ height, width: "auto" }}
+            style={{ height, width: "auto", ...(tone === "light" ? { filter: "brightness(0) invert(1)" } : {}) }}
           />
         </span>
       )}
