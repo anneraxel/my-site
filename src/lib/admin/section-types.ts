@@ -16,6 +16,8 @@ interface Base {
   label: string;
   hint?: string;
   showIf?: ShowIf;
+  /** Name of the tab this field is shown in (top-level fields only). See sectionTabs(). */
+  tab?: string;
 }
 
 export type FieldDef =
@@ -123,7 +125,7 @@ export const SECTION_TYPE_INFO: Record<BuiltBlockType, SectionTypeInfo> = {
           { kind: "link", key: "link", label: "Link", hint: LINK_HINT },
         ],
       },
-      { kind: "number", key: "autoplay_seconds", label: "Seconds per picture", min: 0, max: 30, hint: "0 = do not rotate automatically." },
+      { kind: "number", key: "autoplay_seconds", label: "Seconds per picture", min: 0, max: 30, tab: "Pictures", hint: "0 = do not rotate automatically." },
     ],
     create: () => ({
       layout: "banner",
@@ -451,4 +453,31 @@ export function sectionSummary(type: BuiltBlockType, props: Obj): string {
     (type === "contact_form" ? str(props.form_heading) : "") ||
     ""
   );
+}
+
+export interface SectionTab {
+  label: string;
+  fields: FieldDef[];
+}
+
+/** Name of the tab for a section's plain fields (headings, text, options). */
+export const MAIN_TAB = "Text & settings";
+
+/**
+ * Splits a section's fields into tabs so long sections need less scrolling:
+ * every list or group (pictures, reviews, buttons…) gets its own tab named
+ * after it, and everything else goes in "Text & settings". A field's `tab`
+ * overrides this. The main tab comes first, the others in field order.
+ */
+export function sectionTabs(fields: FieldDef[]): SectionTab[] {
+  const tabs: SectionTab[] = [];
+  for (const f of fields) {
+    const label = f.tab ?? (f.kind === "list" || f.kind === "group" ? f.label : MAIN_TAB);
+    const tab = tabs.find((t) => t.label === label);
+    if (tab) tab.fields.push(f);
+    else tabs.push({ label, fields: [f] });
+  }
+  const main = tabs.findIndex((t) => t.label === MAIN_TAB);
+  if (main > 0) tabs.unshift(...tabs.splice(main, 1));
+  return tabs;
 }

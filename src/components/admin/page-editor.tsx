@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ContentStatus } from "@/lib/types";
 import type { SectionChoices } from "@/lib/data/admin";
 import { SECTION_TYPE_INFO, type Obj } from "@/lib/admin/section-types";
@@ -15,6 +15,7 @@ import { AdminPageHeader } from "./page-header";
 import { StatusBadge } from "./status-badge";
 import { SectionFields } from "./section-fields";
 import { PageSectionList } from "./page-section-list";
+import { SectionEditor } from "./section-editor";
 import { arrayMove } from "@dnd-kit/sortable";
 import { Card, ImageField, PrimaryButton, SaveBar, TextArea, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
 
@@ -62,7 +63,10 @@ export function PageEditor({
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [errors, setErrors] = useState<Errors>({});
   const [dirty, setDirty] = useState(false);
-  const [open, setOpen] = useState<string[]>([]);
+  // The section whose settings screen is showing (null = the page with its list of sections).
+  const [editing, setEditing] = useState<string | null>(null);
+  // True when opening that screen added a browser history step, so the browser's Back button returns to the list.
+  const pushedHistory = useRef(false);
   const [rev, setRev] = useState(0);
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: "page" } | { kind: "section"; id: string } | null>(null);
@@ -75,6 +79,35 @@ export function PageEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // The browser's Back button closes a section screen.
+  useEffect(() => {
+    const onPop = () => {
+      pushedHistory.current = false;
+      setEditing(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const openSection = (sid: string) => {
+    if (editing === null) {
+      window.history.pushState(null, "", `${window.location.pathname}#edit-${sid}`);
+      pushedHistory.current = true;
+    } else {
+      window.history.replaceState(null, "", `${window.location.pathname}#edit-${sid}`);
+    }
+    setEditing(sid);
+    window.scrollTo({ top: 0 });
+  };
+  const closeSection = () => {
+    const sid = editing;
+    if (pushedHistory.current) window.history.back();
+    else window.history.replaceState(null, "", window.location.pathname);
+    pushedHistory.current = false;
+    setEditing(null);
+    requestAnimationFrame(() => document.getElementById(`section-${sid}`)?.scrollIntoView({ block: "center" }));
+  };
+
   const set = (patch: Partial<PageFormValues>) => {
     setValues((v) => ({ ...v, ...patch }));
     setDirty(true);
@@ -83,7 +116,6 @@ export function PageEditor({
     set({ blocks });
     if (structural) setRev((r) => r + 1);
   };
-  const toggleOpen = (sid: string) => setOpen((o) => (o.includes(sid) ? o.filter((x) => x !== sid) : [...o, sid]));
 
   const reserved: readonly string[] = RESERVED_PAGE_SLUGS;
   const slugProblem = isSystem
@@ -100,9 +132,10 @@ export function PageEditor({
     if (slugProblem) errs.slug = slugProblem;
     setErrors(errs);
     if (Object.keys(errs).length === 0) return true;
-    // Open every section that has a problem, so the red fields are visible.
+    // Show a section that has a problem, so the red fields are visible (unless the one open already has one).
     const bad = values.blocks.filter((_, i) => Object.keys(errs).some((k) => k === `blocks.${i}` || k.startsWith(`blocks.${i}.`))).map((b) => b.id);
-    setOpen((o) => [...new Set([...o, ...bad])]);
+    if (bad.length > 0 && !(editing && bad.includes(editing))) openSection(bad[0]);
+    if (bad.length === 0 && editing && Object.keys(errs).some((k) => !k.startsWith("blocks"))) closeSection();
     setResult({ ok: false, message: "Please fix the highlighted fields." });
     return false;
   };
@@ -133,9 +166,8 @@ export function PageEditor({
   const addSection = (type: SectionType) => {
     const sid = newSectionId();
     setBlocks([...values.blocks, { id: sid, type, visible: true, props: SECTION_TYPE_INFO[type].create() }], true);
-    setOpen((o) => [...o, sid]);
     setPicking(false);
-    requestAnimationFrame(() => document.getElementById(`section-${sid}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    openSection(sid);
   };
   const moveSection = (from: number, to: number) => {
     setBlocks(arrayMove(values.blocks, from, to), true);
@@ -148,6 +180,7 @@ export function PageEditor({
     setBlocks(values.blocks.filter((b) => b.id !== sectionToRemove.id), true);
     setErrors({});
     setConfirm(null);
+    if (editing === sectionToRemove.id) closeSection();
   };
 
   const removePage = () =>
@@ -156,6 +189,10 @@ export function PageEditor({
       if (r.ok) router.push("/admin/pages");
     });
 
+  const editingIndex = values.blocks.findIndex((b) => b.id === editing);
+  const editingBlock = editingIndex >= 0 ? values.blocks[editingIndex] : null;
+  const setSectionProps = (sid: string, props: Obj) => setBlocks(values.blocks.map((b) => (b.id === sid ? { ...b, props } : b)));
+  const toggleVisible = (sid: string) => setBlocks(values.blocks.map((b) => (b.id === sid ? { ...b, visible: !b.visible } : b)));
 
   return (
     <div className="space-y-6">
@@ -190,7 +227,28 @@ export function PageEditor({
         }}
         className="space-y-6"
       >
-        {!isHome && (
+        {editingBlock && (
+          <SectionEditor
+            key={editingBlock.id}
+            block={editingBlock}
+            index={editingIndex}
+            errors={errors}
+            onBack={closeSection}
+            onToggleVisible={() => toggleVisible(editingBlock.id)}
+            onRemove={() => setConfirm({ kind: "section", id: editingBlock.id })}
+            renderFields={(fields) => (
+              <SectionFields
+                fields={fields}
+                value={editingBlock.props}
+                onChange={(props: Obj) => setSectionProps(editingBlock.id, props)}
+                path={`blocks.${editingIndex}.props`}
+                ctx={{ choices, errors, section: editingBlock.props, rev, onStructure: () => setRev((r) => r + 1) }}
+              />
+            )}
+          />
+        )}
+
+        {!editingBlock && !isHome && (
           <Card title="Page details">
             <TextField
               label="Page title"
@@ -225,6 +283,7 @@ export function PageEditor({
           </Card>
         )}
 
+        {!editingBlock && (
         <section aria-labelledby="sections-title" className="space-y-3">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -249,20 +308,10 @@ export function PageEditor({
             <PageSectionList
               blocks={values.blocks}
               errors={errors}
-              open={open}
-              onToggleOpen={toggleOpen}
+              onEdit={openSection}
               onMove={moveSection}
-              onToggleVisible={(sid) => setBlocks(values.blocks.map((b) => (b.id === sid ? { ...b, visible: !b.visible } : b)))}
+              onToggleVisible={toggleVisible}
               onRemove={(sid) => setConfirm({ kind: "section", id: sid })}
-              renderBody={(block, i) => (
-                <SectionFields
-                  fields={SECTION_TYPE_INFO[block.type].fields}
-                  value={block.props}
-                  onChange={(props: Obj) => setBlocks(values.blocks.map((b) => (b.id === block.id ? { ...b, props } : b)))}
-                  path={`blocks.${i}.props`}
-                  ctx={{ choices, errors, section: block.props, rev, onStructure: () => setRev((r) => r + 1) }}
-                />
-              )}
             />
           )}
 
@@ -300,7 +349,9 @@ export function PageEditor({
             </button>
           )}
         </section>
+        )}
 
+        {!editingBlock && (
         <Card title="Google search & sharing" description="Leave empty to use the page title.">
           <TextField
             label="Google title"
@@ -327,6 +378,7 @@ export function PageEditor({
             hint="Shown when the page is shared on WhatsApp, Facebook or LinkedIn. Best size 1200 × 630. Empty = the picture from Site settings."
           />
         </Card>
+        )}
 
         <SaveBar result={result} errorCount={Object.keys(errors).length} dirty={dirty}>
           {!isNew && canDelete && !isSystem && (

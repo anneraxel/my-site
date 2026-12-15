@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type Modifier } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -16,28 +16,24 @@ const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 /**
  * The sections of a page, styled like the Categories list: drag a row by its
  * ⠿ handle to change the order, the switch shows or hides the section, and
- * the pencil opens its settings under the row. Changes are part of the form:
+ * the pencil opens its settings on a screen of their own (SectionEditor).
+ * Changes are part of the form:
  * they reach the website when the page is saved / published.
  */
 export function PageSectionList({
   blocks,
   errors,
-  open,
-  onToggleOpen,
+  onEdit,
   onMove,
   onToggleVisible,
   onRemove,
-  renderBody,
 }: {
   blocks: SectionValue[];
   errors: Record<string, string>;
-  open: string[];
-  onToggleOpen: (id: string) => void;
+  onEdit: (id: string) => void;
   onMove: (from: number, to: number) => void;
   onToggleVisible: (id: string) => void;
   onRemove: (id: string) => void;
-  /** The section's settings, shown under the row when it is open. */
-  renderBody: (block: SectionValue, index: number) => ReactNode;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -78,13 +74,10 @@ export function PageSectionList({
                 block={block}
                 index={i}
                 errors={errors}
-                isOpen={open.includes(block.id)}
-                onToggleOpen={onToggleOpen}
+                onEdit={onEdit}
                 onToggleVisible={onToggleVisible}
                 onRemove={onRemove}
-              >
-                {renderBody(block, i)}
-              </SectionRow>
+              />
             ))}
           </ol>
         </SortableContext>
@@ -97,27 +90,22 @@ function SectionRow({
   block,
   index: i,
   errors,
-  isOpen,
-  onToggleOpen,
+  onEdit,
   onToggleVisible,
   onRemove,
-  children,
 }: {
   block: SectionValue;
   index: number;
   errors: Record<string, string>;
-  isOpen: boolean;
-  onToggleOpen: (id: string) => void;
+  onEdit: (id: string) => void;
   onToggleVisible: (id: string) => void;
   onRemove: (id: string) => void;
-  children: ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
   const info = SECTION_TYPE_INFO[block.type];
   const summary = sectionSummary(block.type, block.props);
   const prefix = `blocks.${i}`;
   const errorCount = Object.keys(errors).filter((k) => k === prefix || k.startsWith(`${prefix}.`)).length;
-  const sectionError = errors[`${prefix}.props`];
   const name = `Section ${i + 1} (${info.label}${summary ? `: ${summary}` : ""})`;
 
   return (
@@ -143,9 +131,7 @@ function SectionRow({
         </button>
         <button
           type="button"
-          onClick={() => onToggleOpen(block.id)}
-          aria-expanded={isOpen}
-          aria-controls={`section-body-${block.id}`}
+          onClick={() => onEdit(block.id)}
           className={`min-w-40 flex-1 text-left ${block.visible ? "" : "opacity-60"}`}
         >
           <span className="block font-bold text-foreground">
@@ -164,16 +150,12 @@ function SectionRow({
         <div className="flex w-20 justify-center gap-1">
           <button
             type="button"
-            onClick={() => onToggleOpen(block.id)}
-            className={`${adminIconButton} ${isOpen ? "border-primary text-primary" : ""}`}
-            title={isOpen ? "Close settings" : "Edit"}
-            aria-expanded={isOpen}
-            aria-controls={`section-body-${block.id}`}
+            onClick={() => onEdit(block.id)}
+            className={adminIconButton}
+            title="Edit"
           >
-            <AdminIcon name={isOpen ? "chevronDown" : "pencil"} size={16} className={isOpen ? "rotate-180" : ""} />
-            <span className="sr-only">
-              {isOpen ? "Close" : "Edit"} {name}
-            </span>
+            <AdminIcon name="pencil" size={16} />
+            <span className="sr-only">Edit {name}</span>
           </button>
           <button
             type="button"
@@ -186,13 +168,6 @@ function SectionRow({
           </button>
         </div>
       </div>
-      {isOpen && (
-        <div id={`section-body-${block.id}`} className="border-t border-line bg-surface/50 px-4 py-5 sm:pl-14">
-          <p className="mb-4 text-xs text-muted">{info.description}</p>
-          {sectionError && <p className="mb-4 text-sm font-bold text-red-700">{sectionError}</p>}
-          {children}
-        </div>
-      )}
     </li>
   );
 }
