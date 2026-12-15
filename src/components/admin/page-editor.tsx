@@ -27,12 +27,13 @@ export function PageEditor({
   id,
   isSystem,
   isHome,
-  status,
+  status: initialStatus,
   path,
   initial,
   choices,
   takenSlugs,
   canDelete,
+  hasDraft: initialHasDraft = false,
 }: {
   id: string | null;
   isSystem: boolean;
@@ -44,9 +45,17 @@ export function PageEditor({
   choices: SectionChoices;
   takenSlugs: { id: string; slug: string }[];
   canDelete: boolean;
+  /** There is a saved draft that isn't on the website yet. */
+  hasDraft?: boolean;
 }) {
   const router = useRouter();
-  const isNew = id === null;
+  // The page's id once it exists (a new page gets one on its first save).
+  const [savedId, setSavedId] = useState<string | null>(id);
+  const isNew = savedId === null;
+  const [status, setStatus] = useState<ContentStatus | null>(initialStatus);
+  const [hasDraft, setHasDraft] = useState(initialHasDraft);
+  // The address of the live page changes when a new web address is published.
+  const [livePath, setLivePath] = useState<string | null>(path);
   const [values, setValues] = useState<PageFormValues>(initial);
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [errors, setErrors] = useState<Errors>({});
@@ -79,7 +88,7 @@ export function PageEditor({
     ? undefined
     : reserved.includes(values.slug)
       ? "This web address is used by another part of the website"
-      : takenSlugs.some((t) => t.slug === values.slug && t.id !== id)
+      : takenSlugs.some((t) => t.slug === values.slug && t.id !== savedId)
         ? "Another page already uses this web address"
         : undefined;
 
@@ -98,9 +107,24 @@ export function PageEditor({
 
   const submit = (mode: "draft" | "publish") => {
     if (!validate()) return;
-    run(mode, () => (mode === "draft" ? savePageDraft({ id, values }) : publishPage({ id, values })), (r) => {
+    run(mode, () => (mode === "draft" ? savePageDraft({ id: savedId, values }) : publishPage({ id: savedId, values })), (r) => {
       if (!r.ok && r.fieldErrors) setErrors(r.fieldErrors);
-      if (r.ok) setDirty(false);
+      // A new page exists from now on (even if publishing failed): later saves update it.
+      if (r.id && savedId === null) {
+        setSavedId(r.id);
+        setStatus("draft");
+        window.history.replaceState(null, "", `/admin/pages/${r.id}`);
+      }
+      if (r.ok) {
+        setDirty(false);
+        if (mode === "publish") {
+          setStatus("published");
+          setHasDraft(false);
+          if (!isHome) setLivePath(isSystem ? livePath : `/${values.slug}`);
+        } else {
+          setHasDraft(true);
+        }
+      }
     });
   };
 
@@ -127,7 +151,7 @@ export function PageEditor({
   };
 
   const removePage = () =>
-    run("delete", () => deletePage(id), (r) => {
+    run("delete", () => deletePage(savedId), (r) => {
       setConfirm(null);
       if (r.ok) router.push("/admin/pages");
     });
@@ -147,12 +171,16 @@ export function PageEditor({
       />
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {status && <StatusBadge status={status} />}
-        {path && status === "published" && (
-          <Link href={path} target="_blank" className="font-bold text-primary hover:underline">
+        {livePath && status === "published" && (
+          <Link href={livePath} target="_blank" className="font-bold text-primary hover:underline">
             View live page ↗
           </Link>
         )}
-        <span className="text-muted">Previewing unpublished changes comes with the database (Phase 4).</span>
+        {hasDraft && (
+          <span className="rounded-[var(--radius-control)] bg-secondary-soft px-2 py-1 text-foreground">
+            Saved changes that are <strong>not on the website yet</strong>: press <strong>Publish</strong> to show them.
+          </span>
+        )}
       </div>
 
       <form

@@ -43,6 +43,7 @@ async function EditPage({ params }: Pick<PageProps<"/admin/pages/[id]">, "params
       choices={choices}
       takenSlugs={takenSlugs}
       canDelete={roleAtLeast(session.role, "admin")}
+      hasDraft={page.hasDraft}
     />
   );
 }

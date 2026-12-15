@@ -7,7 +7,7 @@ import { productFormSchema, type ProductFormValues } from "@/lib/validation/prod
 import type { CategoryFormValues, CollectionFormValues } from "@/lib/validation/catalog";
 import { siteSettingsSchema, type SiteSettingsFormValues } from "@/lib/validation/settings";
 import type { MenuFormItem, MenuLinkType } from "@/lib/validation/menu";
-import { SECTION_TYPES, type PageFormValues, type SectionValue } from "@/lib/validation/page";
+import { pageFormSchema, SECTION_TYPES, type PageFormValues, type SectionValue } from "@/lib/validation/page";
 import { priceTiersSchema } from "@/lib/pricing";
 import { matchesWordStarts, toWords } from "@/lib/search";
 import { toImageData, type ImageData } from "./media";
@@ -531,19 +531,40 @@ export interface AdminPageForm {
   isSystem: boolean;
   status: ContentStatus;
   path: string;
+  /** There is a saved draft that isn't on the website yet. */
+  hasDraft: boolean;
   values: PageFormValues;
 }
 
-/** One page for the editor (Phase 4: the draft if there is one, else the live page). */
+/** One page for the editor: the saved draft if there is one, else the live page. */
 export async function getAdminPage(idOrSlug: { id: string } | { slug: string }): Promise<AdminPageForm | null> {
   const d = await getAdminData();
   const p = d.pages.find((x) => ("id" in idOrSlug ? x.id === idOrSlug.id : x.slug === idOrSlug.slug));
   if (!p) return null;
+  const draftRow = d.pageDrafts.find((x) => x.id === p.id);
+  const draft = draftRow ? pageFormSchema.safeParse(draftRow.data) : null;
+  const toEditor = (b: { id: string; type: string; visible: boolean; props: Record<string, unknown> }) => ({
+    id: b.id,
+    type: b.type as SectionValue["type"],
+    visible: b.visible,
+    props: structuredClone(b.props),
+  });
+  if (draft?.success) {
+    return {
+      id: p.id,
+      isSystem: p.is_system,
+      status: p.status,
+      path: publicPathForPage(p.slug),
+      hasDraft: true,
+      values: { ...draft.data, slug: p.is_system ? p.slug : draft.data.slug, blocks: draft.data.blocks.map(toEditor) },
+    };
+  }
   return {
     id: p.id,
     isSystem: p.is_system,
     status: p.status,
     path: publicPathForPage(p.slug),
+    hasDraft: false,
     values: {
       title: p.title,
       slug: p.slug,

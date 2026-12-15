@@ -30,6 +30,7 @@ export default async function AdminHomepagePage() {
       choices={choices}
       takenSlugs={takenSlugs}
       canDelete={false}
+      hasDraft={page.hasDraft}
     />
   );
 }

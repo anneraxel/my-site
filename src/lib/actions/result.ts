@@ -7,7 +7,14 @@ import type { ImageData } from "@/lib/data/media";
  */
 export type ActionResult =
   | { ok: true; message: string; id?: string; images?: ImageData[] }
-  | { ok: false; message: string; notConnected?: boolean; fieldErrors?: Record<string, string> };
+  | {
+      ok: false;
+      message: string;
+      notConnected?: boolean;
+      fieldErrors?: Record<string, string>;
+      /** Set when something new was created even though a later step failed. */
+      id?: string;
+    };
 
 /** Phase 3: checks passed, but there is no database yet. */
 export function notConnected(what = "Not saved yet"): ActionResult {
