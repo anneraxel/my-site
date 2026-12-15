@@ -6,9 +6,9 @@ import { ProductCard } from "./product-card";
 
 /**
  * Which cards show at each screen size, so the row is always one full line
- * (phones 2×2, tablets 3, laptops 4, wide screens 5). Extra cards are hidden.
+ * (phones 2, tablets 3, laptops 4, wide screens 5). Extra cards are hidden.
  */
-const ONE_ROW = ["", "", "", "sm:hidden lg:block", "hidden xl:block"];
+const ONE_ROW = ["", "", "hidden sm:block", "hidden lg:block", "hidden xl:block"];
 
 /**
  * A white panel with a centred heading and product count, a "See more" link on

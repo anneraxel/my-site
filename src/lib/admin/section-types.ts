@@ -234,7 +234,7 @@ export const SECTION_TYPE_INFO: Record<BuiltBlockType, SectionTypeInfo> = {
           { value: "name", label: "Name A–Z" },
         ],
       },
-      { kind: "number", key: "limit", label: "How many products", min: 1, max: 24 },
+      { kind: "number", key: "limit", label: "How many products (one line shows up to 5)", min: 1, max: 24 },
       { kind: "checkbox", key: "show_count", label: "Show the number of products" },
       { kind: "text", key: "see_more_label", label: '"See more" link text', max: 40 },
     ],

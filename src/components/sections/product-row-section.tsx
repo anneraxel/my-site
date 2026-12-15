@@ -7,7 +7,8 @@ import { ProductRow } from "@/components/site/product-row";
 
 /**
  * product_row section: a heading with product count, a "See more" link
- * and a grid of product cards from a collection, a category or a hand-picked list.
+ * and one line of product cards (2 on phones up to 5 on wide screens) from a
+ * collection, a category or a hand-picked list.
  */
 export async function ProductRowSection({ props }: { props: z.infer<typeof productRowProps> }) {
   const source =
@@ -40,6 +41,7 @@ export async function ProductRowSection({ props }: { props: z.infer<typeof produ
       seeMore={source && props.see_more_label ? { href: source.href, label: props.see_more_label } : null}
       products={items}
       currency={settings.currency}
+      oneRow
     />
   );
 }
