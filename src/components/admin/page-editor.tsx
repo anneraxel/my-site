@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ContentStatus } from "@/lib/types";
 import type { SectionChoices } from "@/lib/data/admin";
-import { SECTION_TYPE_INFO, sectionSummary, type Obj } from "@/lib/admin/section-types";
+import { SECTION_TYPE_INFO, type Obj } from "@/lib/admin/section-types";
 import { deletePage, publishPage, savePageDraft } from "@/lib/actions/pages";
 import { slugify } from "@/lib/validation/product";
 import { MAX_SECTIONS, pageFormSchema, RESERVED_PAGE_SLUGS, SECTION_TYPES, type PageFormValues, type SectionValue } from "@/lib/validation/page";
@@ -14,6 +14,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminPageHeader } from "./page-header";
 import { StatusBadge } from "./status-badge";
 import { SectionFields } from "./section-fields";
+import { PageSectionList } from "./page-section-list";
+import { arrayMove } from "@dnd-kit/sortable";
 import { Card, ImageField, PrimaryButton, SaveBar, TextArea, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
 
 type SectionType = SectionValue["type"];
@@ -135,10 +137,8 @@ export function PageEditor({
     setPicking(false);
     requestAnimationFrame(() => document.getElementById(`section-${sid}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  const moveSection = (i: number, by: -1 | 1) => {
-    const next = [...values.blocks];
-    [next[i], next[i + by]] = [next[i + by], next[i]];
-    setBlocks(next, true);
+  const moveSection = (from: number, to: number) => {
+    setBlocks(arrayMove(values.blocks, from, to), true);
     setErrors({}); // error positions refer to the old order
   };
 
@@ -156,7 +156,6 @@ export function PageEditor({
       if (r.ok) router.push("/admin/pages");
     });
 
-  const iconBtn = "rounded-full px-2.5 py-1 text-sm font-bold hover:bg-primary-soft disabled:opacity-30";
 
   return (
     <div className="space-y-6">
@@ -232,7 +231,10 @@ export function PageEditor({
               <h2 id="sections-title" className="font-heading text-lg font-bold text-foreground">
                 Sections
               </h2>
-              <p className="text-xs text-muted">Shown on the page from top to bottom. Hidden sections are kept but not shown to visitors.</p>
+              <p className="text-xs text-muted">
+                Shown on the page from top to bottom. Drag a row by its ⠿ handle to move it. Switch a section Off to hide it from visitors
+                without losing its settings. Changes show on the website when you press <strong>Publish</strong>.
+              </p>
             </div>
           </div>
           {errors.blocks && <p className="text-sm font-bold text-red-700">{errors.blocks}</p>}
@@ -243,87 +245,26 @@ export function PageEditor({
             </p>
           )}
 
-          <ol className="space-y-3">
-            {values.blocks.map((block, i) => {
-              const info = SECTION_TYPE_INFO[block.type];
-              const summary = sectionSummary(block.type, block.props);
-              const isOpen = open.includes(block.id);
-              const prefix = `blocks.${i}`;
-              const errorCount = Object.keys(errors).filter((k) => k === prefix || k.startsWith(`${prefix}.`)).length;
-              const sectionError = errors[`${prefix}.props`];
-              const name = `Section ${i + 1} (${info.label})`;
-              return (
-                <li
-                  key={block.id}
-                  id={`section-${block.id}`}
-                  className={`scroll-mt-24 rounded-[var(--radius-card)] border bg-background shadow-sm shadow-black/5 ${
-                    errorCount ? "border-red-300" : "border-line"
-                  } ${block.visible ? "" : "opacity-75"}`}
-                >
-                  <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">{i + 1}</span>
-                    <button
-                      type="button"
-                      onClick={() => toggleOpen(block.id)}
-                      aria-expanded={isOpen}
-                      aria-controls={`section-body-${block.id}`}
-                      className="min-w-40 flex-1 text-left"
-                    >
-                      <span className="block font-bold text-foreground">
-                        {info.label}
-                        {!block.visible && <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
-                        {errorCount > 0 && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">Needs attention</span>}
-                      </span>
-                      {summary && <span className="block truncate text-sm text-muted">{summary}</span>}
-                    </button>
-                    <div className="flex flex-wrap items-center gap-0.5">
-                      <button type="button" className={`${iconBtn} text-primary`} disabled={i === 0} onClick={() => moveSection(i, -1)} aria-label={`Move ${name} up`} title="Move up">
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className={`${iconBtn} text-primary`}
-                        disabled={i === values.blocks.length - 1}
-                        onClick={() => moveSection(i, 1)}
-                        aria-label={`Move ${name} down`}
-                        title="Move down"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        className={`${iconBtn} text-primary`}
-                        onClick={() => setBlocks(values.blocks.map((b) => (b.id === block.id ? { ...b, visible: !b.visible } : b)))}
-                      >
-                        {block.visible ? "Hide" : "Show"}
-                        <span className="sr-only"> {name}</span>
-                      </button>
-                      <button type="button" className={`${iconBtn} text-primary`} onClick={() => toggleOpen(block.id)}>
-                        {isOpen ? "Close" : "Edit"}
-                        <span className="sr-only"> {name}</span>
-                      </button>
-                      <button type="button" className={`${iconBtn} text-red-700 hover:bg-red-50`} onClick={() => setConfirm({ kind: "section", id: block.id })}>
-                        Remove<span className="sr-only"> {name}</span>
-                      </button>
-                    </div>
-                  </div>
-                  {isOpen && (
-                    <div id={`section-body-${block.id}`} className="border-t border-line px-4 py-5">
-                      <p className="mb-4 text-xs text-muted">{info.description}</p>
-                      {sectionError && <p className="mb-4 text-sm font-bold text-red-700">{sectionError}</p>}
-                      <SectionFields
-                        fields={info.fields}
-                        value={block.props}
-                        onChange={(props: Obj) => setBlocks(values.blocks.map((b) => (b.id === block.id ? { ...b, props } : b)))}
-                        path={`${prefix}.props`}
-                        ctx={{ choices, errors, section: block.props, rev, onStructure: () => setRev((r) => r + 1) }}
-                      />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          {values.blocks.length > 0 && (
+            <PageSectionList
+              blocks={values.blocks}
+              errors={errors}
+              open={open}
+              onToggleOpen={toggleOpen}
+              onMove={moveSection}
+              onToggleVisible={(sid) => setBlocks(values.blocks.map((b) => (b.id === sid ? { ...b, visible: !b.visible } : b)))}
+              onRemove={(sid) => setConfirm({ kind: "section", id: sid })}
+              renderBody={(block, i) => (
+                <SectionFields
+                  fields={SECTION_TYPE_INFO[block.type].fields}
+                  value={block.props}
+                  onChange={(props: Obj) => setBlocks(values.blocks.map((b) => (b.id === block.id ? { ...b, props } : b)))}
+                  path={`blocks.${i}.props`}
+                  ctx={{ choices, errors, section: block.props, rev, onStructure: () => setRev((r) => r + 1) }}
+                />
+              )}
+            />
+          )}
 
           {picking ? (
             <div className="rounded-[var(--radius-card)] border border-primary bg-background p-4 shadow-sm">
