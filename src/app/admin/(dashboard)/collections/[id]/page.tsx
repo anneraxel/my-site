@@ -6,6 +6,10 @@ import { getAdminCollection, getTakenSlugs } from "@/lib/data/admin";
 import { idSchema } from "@/lib/validation/catalog";
 import { CatalogItemEditor } from "@/components/admin/catalog-item-editor";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Edit collection" };
 
 export default function EditCollectionPage(props: PageProps<"/admin/collections/[id]">) {

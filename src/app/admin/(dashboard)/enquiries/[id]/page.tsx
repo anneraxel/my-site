@@ -14,6 +14,10 @@ import { EnquiryEditor } from "@/components/admin/enquiry-editor";
 import { EnquiryStatusBadge } from "@/components/admin/enquiry-status-badge";
 import { SampleNotice } from "@/components/admin/sample-notice";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Enquiry" };
 
 export default function EnquiryPage(props: PageProps<"/admin/enquiries/[id]">) {

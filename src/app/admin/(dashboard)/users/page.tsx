@@ -5,6 +5,10 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { SampleNotice } from "@/components/admin/sample-notice";
 import { UsersManager } from "@/components/admin/users-manager";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Users & roles" };
 
 /** /admin/users (owner only). */

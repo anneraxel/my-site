@@ -7,6 +7,10 @@ import { PageRowActions } from "@/components/admin/page-row-actions";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { adminPanel, adminTable, adminTableWrap } from "@/components/admin/admin-table";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Pages" };
 
 /** /admin/pages: every page of the website (About Us, FAQs, Contact …). */

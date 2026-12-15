@@ -7,6 +7,10 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { adminPanel, adminTable, adminTableWrap } from "@/components/admin/admin-table";
 import { SampleNotice } from "@/components/admin/sample-notice";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Activity log" };
 
 /** /admin/activity: who changed what, newest first (admin and owner). */

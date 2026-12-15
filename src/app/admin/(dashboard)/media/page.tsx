@@ -9,6 +9,10 @@ import { buttonClasses } from "@/components/ui/button";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { MediaUpload } from "@/components/admin/media-upload";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Media library" };
 
 /** /admin/media: every picture, with upload, search and folders. */

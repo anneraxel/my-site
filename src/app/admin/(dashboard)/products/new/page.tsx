@@ -5,6 +5,10 @@ import { getProductEditorContext } from "@/lib/admin/product-editor-data";
 import { ProductEditor } from "@/components/admin/product-editor";
 import { StartFromCopy } from "@/components/admin/start-from-copy";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Add product" };
 
 /** /admin/products/new */

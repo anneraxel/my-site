@@ -8,6 +8,10 @@ import { idSchema } from "@/lib/validation/catalog";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { MediaDetailsEditor } from "@/components/admin/media-details-editor";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Picture" };
 
 export default function MediaItemPage(props: PageProps<"/admin/media/[id]">) {

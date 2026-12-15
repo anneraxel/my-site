@@ -14,6 +14,10 @@ import { SampleNotice } from "@/components/admin/sample-notice";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { adminIconButton, adminPanel, adminTable, adminTableWrap } from "@/components/admin/admin-table";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Enquiries" };
 
 const filtersSchema = z.object({

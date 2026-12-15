@@ -6,6 +6,10 @@ import { getAdminPage, getSectionChoices, getTakenPageSlugs } from "@/lib/data/a
 import { idSchema } from "@/lib/validation/catalog";
 import { PageEditor } from "@/components/admin/page-editor";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Edit page" };
 
 export default function EditPagePage(props: PageProps<"/admin/pages/[id]">) {

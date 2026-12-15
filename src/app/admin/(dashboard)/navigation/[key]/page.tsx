@@ -5,6 +5,10 @@ import { requireRole } from "@/lib/auth";
 import { getAdminMenu, getMenuChoices } from "@/lib/data/admin";
 import { MenuEditor } from "@/components/admin/menu-editor";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Edit menu" };
 
 export default function EditMenuPage(props: PageProps<"/admin/navigation/[key]">) {

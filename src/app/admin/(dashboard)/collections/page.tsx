@@ -4,6 +4,10 @@ import { getAdminCollections } from "@/lib/data/admin";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { CatalogSortableList } from "@/components/admin/catalog-sortable-list";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Collections" };
 
 /** /admin/collections: product groups such as Best Sellers and New Arrivals. */

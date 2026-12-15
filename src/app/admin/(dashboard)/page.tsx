@@ -6,6 +6,10 @@ import { ADMIN_NAV_ITEMS } from "@/lib/admin/nav";
 import { getDashboardCounts } from "@/lib/data/admin";
 import { AdminIcon } from "@/components/admin/admin-icons";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Dashboard" };
 
 /** /admin: overview and shortcuts. */

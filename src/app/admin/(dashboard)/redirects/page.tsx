@@ -4,6 +4,10 @@ import { getAdminRedirects } from "@/lib/data/admin";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { RedirectsManager } from "@/components/admin/redirects-manager";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Redirects" };
 
 /** /admin/redirects: old web addresses that forward to new ones. */

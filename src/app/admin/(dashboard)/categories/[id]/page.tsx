@@ -6,6 +6,10 @@ import { getAdminCategory, getImageChoices, getParentCategoryChoices, getTakenSl
 import { idSchema } from "@/lib/validation/catalog";
 import { CatalogItemEditor } from "@/components/admin/catalog-item-editor";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Edit category" };
 
 export default function EditCategoryPage(props: PageProps<"/admin/categories/[id]">) {

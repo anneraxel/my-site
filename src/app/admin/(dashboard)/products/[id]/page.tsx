@@ -8,6 +8,10 @@ import { getProductEditorContext } from "@/lib/admin/product-editor-data";
 import { toProductTab } from "@/lib/admin/product-tabs";
 import { ProductEditor } from "@/components/admin/product-editor";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Edit product" };
 
 /** /admin/products/[id] (add ?tab=price etc. to open a particular tab) */

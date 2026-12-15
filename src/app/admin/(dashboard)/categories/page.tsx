@@ -4,6 +4,10 @@ import { getAdminCategories, type AdminCategoryItem } from "@/lib/data/admin";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { CatalogSortableList, type SortableRow } from "@/components/admin/catalog-sortable-list";
 
+// Admin pages read the signed-in person's data on every visit, so they wait for it
+// (with the loading placeholder) instead of appearing instantly.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Categories" };
 
 function toRow(c: AdminCategoryItem): SortableRow {
