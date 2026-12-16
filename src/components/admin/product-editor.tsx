@@ -651,7 +651,7 @@ export function ProductEditor({ product, choices, tax, currencySymbol, canDelete
               <FieldRow label="Featured" labelId="p-featured">
                 <label className="flex h-10 items-center gap-2 text-sm text-foreground">
                   <input type="checkbox" checked={form.is_featured} onChange={(e) => set("is_featured", e.target.checked)} className="size-4 accent-primary" />
-                  Show first when sorting by “Featured”
+                  Show first among products with the same Sort number
                 </label>
               </FieldRow>
             </Card>

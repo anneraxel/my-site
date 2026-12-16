@@ -229,7 +229,7 @@ export const SECTION_TYPE_INFO: Record<BuiltBlockType, SectionTypeInfo> = {
         label: "Order",
         showIf: (i) => i.source !== "manual",
         options: [
-          { value: "featured", label: "Featured first" },
+          { value: "featured", label: "Sort number (as in the Products list)" },
           { value: "newest", label: "Newest first" },
           { value: "price_asc", label: "Price: low to high" },
           { value: "price_desc", label: "Price: high to low" },

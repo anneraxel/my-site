@@ -83,8 +83,12 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
     const order = new Map(productIds.map((id, i) => [id, i]));
     rows = rows.filter((p) => order.has(p.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   } else {
+    // The usual order: the Sort number from the admin products list decides; Featured
+    // products go first only among products with the same number, then A–Z.
     const byFeatured = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
-      Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order || a.name.localeCompare(b.name);
+      a.sort_order - b.sort_order ||
+      Number(b.is_featured) - Number(a.is_featured) ||
+      a.name.localeCompare(b.name, "en", { numeric: true });
     const priceOrNull = (v: number | null, dir: 1 | -1) => (v == null ? Infinity : v * dir);
     rows = [...rows].sort((a, b) => {
       switch (sort) {
@@ -336,7 +340,7 @@ export async function getSearchSuggestions(query: string): Promise<SearchSuggest
       // Products whose name matches come first.
       const an = Number(matchesWordStarts(toWords(a.name), queryWords));
       const bn = Number(matchesWordStarts(toWords(b.name), queryWords));
-      return bn - an || Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order;
+      return bn - an || a.sort_order - b.sort_order || Number(b.is_featured) - Number(a.is_featured);
     })
     .slice(0, 5)
     .map((p) => {
