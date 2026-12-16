@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import type { ImageData } from "@/lib/data/media";
 import type { ContentStatus } from "@/lib/types";
 import type { TaxSettings } from "@/lib/pricing";
@@ -17,7 +17,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "./status-badge";
 import { OnOffSwitch } from "./on-off-switch";
 import { AdminIcon, type AdminIconName } from "./admin-icons";
-import { adminIconButton } from "./admin-table";
+import { adminIconButton, adminPlainButton, adminSaveButton } from "./admin-table";
+import { AdminTabBar, adminTabClass } from "./admin-tab-bar";
 import { ActionMessage, toneFor } from "./action-message";
 import { RichTextEditor } from "./rich-text-editor";
 import { SpecRows } from "./spec-rows";
@@ -859,79 +860,41 @@ function ProductTabBar({
   errorCounts: Record<ProductTab, number>;
   viewHref: string | null;
 }) {
-  const move = (e: KeyboardEvent, i: number) => {
-    const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
-    if (next === null) return;
-    e.preventDefault();
-    const t = PRODUCT_TABS[(next + PRODUCT_TABS.length) % PRODUCT_TABS.length];
-    onChange(t.id);
-    document.getElementById(`tab-${t.id}-button`)?.focus();
-  };
   return (
-    <div className="flex overflow-x-auto border-b border-line">
-      {viewHref ? (
-        <a
-          href={viewHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="View on website"
-          className={`${tabClass} border-line bg-surface text-muted hover:bg-background hover:text-primary`}
-        >
-          <AdminIcon name="eye" size={18} />
-          View
-          <span className="sr-only"> on website (opens in a new tab)</span>
-        </a>
-      ) : (
-        <span
-          title="Switch the product On and save it to view it on the website"
-          className={`${tabClass} cursor-not-allowed border-line bg-surface text-muted/60`}
-        >
-          <AdminIcon name="eye" size={18} />
-          View
-        </span>
-      )}
-      <div role="tablist" aria-label="Product sections" className="flex">
-      {PRODUCT_TABS.map((t, i) => {
-        const active = t.id === tab;
-        const count = errorCounts[t.id];
-        return (
-          <button
-            key={t.id}
-            id={`tab-${t.id}-button`}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            aria-controls={`tab-${t.id}`}
-            tabIndex={active ? 0 : -1}
-            onClick={() => onChange(t.id)}
-            onKeyDown={(e) => move(e, i)}
-            className={`${tabClass} ${
-              active
-                ? "border-line border-t-primary border-b-background bg-background font-bold text-primary shadow-[inset_0_2px_0_var(--color-primary)]"
-                : "border-line bg-surface text-muted hover:bg-background hover:text-primary"
-            }`}
+    <AdminTabBar
+      tabs={PRODUCT_TABS}
+      tab={tab}
+      onChange={onChange}
+      errorCounts={errorCounts}
+      label="Product sections"
+      before={
+        viewHref ? (
+          <a
+            href={viewHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View on website"
+            className={`${adminTabClass} border-line bg-surface text-muted hover:bg-background hover:text-primary`}
           >
-            <AdminIcon name={t.icon} size={18} />
-            {t.label}
-            {count > 0 && (
-              <span className="absolute top-1 right-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] leading-[18px] font-bold text-white">
-                {count}
-                <span className="sr-only"> {count === 1 ? "problem" : "problems"}</span>
-              </span>
-            )}
-          </button>
-        );
-      })}
-      </div>
-    </div>
+            <AdminIcon name="eye" size={18} />
+            View
+            <span className="sr-only"> on website (opens in a new tab)</span>
+          </a>
+        ) : (
+          <span
+            title="Switch the product On and save it to view it on the website"
+            className={`${adminTabClass} cursor-not-allowed border-line bg-surface text-muted/60`}
+          >
+            <AdminIcon name="eye" size={18} />
+            View
+          </span>
+        )
+      }
+    />
   );
 }
 
-/** One tab: icon above the name, joined to its neighbours like the reference. */
-const tabClass = "relative -mb-px -ml-px flex min-w-20 shrink-0 flex-col items-center gap-0.5 border px-3 pt-2 pb-1.5 text-xs first:ml-0";
 
 /* Header buttons, like the reference design: solid coloured Save buttons and plain Reset / Back. */
-const saveButton =
-  "inline-flex h-9 items-center gap-1.5 rounded-[4px] px-3 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-60";
-const plainButton =
-  "inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-line bg-background px-3 text-sm font-bold text-muted hover:border-primary hover:text-primary disabled:opacity-50";
+const saveButton = adminSaveButton;
+const plainButton = adminPlainButton;

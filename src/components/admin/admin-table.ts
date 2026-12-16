@@ -48,3 +48,10 @@ export const adminCols = {
     action: "w-24 shrink-0 justify-center",
   },
 } as const;
+
+/** Solid coloured Save buttons in editor headers (add a bg colour). */
+export const adminSaveButton =
+  "inline-flex h-9 items-center gap-1.5 rounded-[4px] px-3 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-60";
+/** Plain Reset / Back buttons in editor headers. */
+export const adminPlainButton =
+  "inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-line bg-background px-3 text-sm font-bold text-muted hover:border-primary hover:text-primary disabled:opacity-50";

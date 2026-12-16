@@ -5,9 +5,12 @@ import type { ImageData } from "@/lib/data/media";
 import { publishSettings, saveSettingsDraft } from "@/lib/actions/settings";
 import { FONT_CHOICES, FONT_STACKS, type FontChoice } from "@/lib/brand/fonts";
 import { siteSettingsFormSchema, type SiteSettingsFormValues } from "@/lib/validation/settings";
-import { buttonClasses } from "@/components/ui/button";
-import { AdminPageHeader } from "./page-header";
-import { Card, CheckboxField, ImageField, PrimaryButton, SaveBar, SelectField, TextArea, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ActionMessage, toneFor } from "./action-message";
+import { AdminIcon } from "./admin-icons";
+import { AdminTabBar, type AdminTab } from "./admin-tab-bar";
+import { adminPlainButton, adminSaveButton } from "./admin-table";
+import { Card, CheckboxField, ImageField, SelectField, TextArea, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
 
 type V = SiteSettingsFormValues;
 type Group = "colors" | "fonts" | "contact" | "social" | "seo" | "product_page" | "tax";
@@ -28,11 +31,36 @@ const SOCIAL_FIELDS: { key: keyof V["social"]; label: string }[] = [
   { key: "youtube", label: "YouTube" },
 ];
 
+type SettingsTab = "business" | "colors" | "fonts" | "contact" | "social" | "seo" | "product_page" | "tax";
+
+/** The tabs along the top, and which saved fields each one holds (for the red problem counts). */
+const SETTINGS_TABS: (AdminTab<SettingsTab> & { fields: string[] })[] = [
+  { id: "business", label: "Business", icon: "home", fields: ["site_name", "tagline", "logo_media_id", "favicon_media_id"] },
+  { id: "colors", label: "Colours", icon: "palette", fields: ["colors"] },
+  { id: "fonts", label: "Fonts", icon: "type", fields: ["fonts"] },
+  { id: "contact", label: "Contact", icon: "phone", fields: ["contact"] },
+  { id: "social", label: "Social media", icon: "globe", fields: ["social"] },
+  { id: "seo", label: "Google", icon: "search", fields: ["seo"] },
+  { id: "product_page", label: "Product pages", icon: "box", fields: ["product_page"] },
+  { id: "tax", label: "Prices & tax", icon: "dollar", fields: ["tax", "currency"] },
+];
+
+function countErrors(errors: Errors): Partial<Record<SettingsTab, number>> {
+  const counts: Partial<Record<SettingsTab, number>> = {};
+  for (const key of Object.keys(errors)) {
+    const t = SETTINGS_TABS.find((x) => x.fields.includes(key.split(".")[0]))?.id ?? "business";
+    counts[t] = (counts[t] ?? 0) + 1;
+  }
+  return counts;
+}
+
 /** The site settings form: name, logo, colours, fonts, contact, social, Google, product page notes, tax. */
 export function SettingsEditor({ initial, images }: { initial: V; images: ImageData[] }) {
   const [values, setValues] = useState<V>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [dirty, setDirty] = useState(false);
+  const [tab, setTab] = useState<SettingsTab>("business");
+  const [confirmReset, setConfirmReset] = useState(false);
   // Kept as typed, so "9." can be typed on the way to "9.5".
   const [rateText, setRateText] = useState(String(initial.tax.rate));
   const { result, setResult, busy, pending, run } = useAdminAction();
@@ -59,29 +87,91 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
       setResult({ ok: false, message: "Please fix the highlighted fields." });
+      showFirstProblem(errs);
       return;
     }
     run(mode, () => (mode === "draft" ? saveSettingsDraft(values) : publishSettings(values)), (r) => {
-      if (!r.ok && r.fieldErrors) setErrors(r.fieldErrors);
+      if (!r.ok && r.fieldErrors) {
+        setErrors(r.fieldErrors);
+        showFirstProblem(r.fieldErrors);
+      }
       if (r.ok) setDirty(false);
     });
   };
+
+  // Open the first tab that has a problem, unless the open tab has one.
+  const showFirstProblem = (errs: Errors) => {
+    const counts = countErrors(errs);
+    if (counts[tab]) return;
+    const first = SETTINGS_TABS.find((t) => counts[t.id]);
+    if (first) setTab(first.id);
+  };
+
+  const reset = () => {
+    setValues(initial);
+    setRateText(String(initial.tax.rate));
+    setErrors({});
+    setResult(null);
+    setDirty(false);
+    setConfirmReset(false);
+  };
+
+  const errorCount = Object.keys(errors).length;
+  const panel = (id: SettingsTab) => ({ role: "tabpanel" as const, id: `tab-${id}`, "aria-labelledby": `tab-${id}-button`, hidden: tab !== id });
 
   const { colors, fonts, contact, social, seo, product_page, tax } = values;
   const fontOptions = FONT_CHOICES.map((f) => ({ value: f, label: f }));
   const exampleTitle = seo.title_template.replace("%s", "About Us");
 
   return (
-    <div className="space-y-6">
-      <AdminPageHeader title="Site settings" description="Your business details and the look of the whole website. Changes go live when you press Publish." />
+    <div>
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit("draft");
         }}
-        className="space-y-6"
       >
+        {/* Tabs, title and buttons stay at the top while scrolling (like the product editor) */}
+        <div className="z-30 -mx-4 mb-6 border-b border-line bg-surface/95 px-4 pt-2 pb-3 backdrop-blur sm:-mx-6 sm:px-6 lg:sticky lg:top-16 lg:-mx-8 lg:px-8">
+          <AdminTabBar tabs={SETTINGS_TABS} tab={tab} onChange={setTab} errorCounts={countErrors(errors)} label="Site settings sections" />
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-0">
+              <h1 className="font-heading text-2xl font-light text-primary sm:text-3xl">
+                Site settings
+                <span className="ml-2 text-lg sm:text-xl">
+                  <span aria-hidden="true">» </span>
+                  {SETTINGS_TABS.find((t) => t.id === tab)?.label}
+                </span>
+              </h1>
+              <p className="text-sm text-muted">Your business details and the look of the whole website. Changes go live when you press Publish.</p>
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <button type="submit" disabled={pending} aria-busy={busy === "draft"} className={`${adminSaveButton} bg-sky-600 hover:bg-sky-700`}>
+                <AdminIcon name="check" size={16} /> {busy === "draft" ? "Saving…" : "Save draft"}
+              </button>
+              <button type="button" disabled={pending} aria-busy={busy === "publish"} onClick={() => submit("publish")} className={`${adminSaveButton} bg-primary hover:bg-primary-strong`}>
+                <AdminIcon name="globe" size={16} /> {busy === "publish" ? "Publishing…" : "Publish"}
+              </button>
+              <button type="button" disabled={pending || !dirty} onClick={() => setConfirmReset(true)} className={adminPlainButton}>
+                <span aria-hidden="true">↺</span> Reset
+              </button>
+            </div>
+          </div>
+
+          <div aria-live="polite" className="mt-2 empty:hidden">
+            {result ? (
+              <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>
+            ) : errorCount > 0 ? (
+              <ActionMessage tone="error">Please fix the highlighted fields.</ActionMessage>
+            ) : dirty ? (
+              <p className="text-sm text-muted">You have unsaved changes.</p>
+            ) : null}
+          </div>
+        </div>
+
+        <div {...panel("business")}>
         <Card title="Business">
           <TextField label="Business name" required value={values.site_name} onChange={(site_name) => set({ site_name })} maxLength={80} error={errors.site_name} />
           <TextField
@@ -109,7 +199,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             />
           </div>
         </Card>
+        </div>
 
+        <div {...panel("colors")}>
         <Card title="Colours" description="Used across the whole website. Keep enough contrast so text stays easy to read.">
           <div className="grid gap-5 sm:grid-cols-2">
             {COLOR_FIELDS.map((c) => (
@@ -147,7 +239,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             </div>
           </div>
         </Card>
+        </div>
 
+        <div {...panel("fonts")}>
         <Card title="Fonts">
           <div className="grid gap-4 sm:grid-cols-2">
             {(["heading", "body"] as const).map((k) => (
@@ -165,7 +259,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             ))}
           </div>
         </Card>
+        </div>
 
+        <div {...panel("contact")}>
         <Card title="Contact details" description="Shown in the footer, on the Contact page and in Google search results.">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Email" type="email" value={contact.email} onChange={(v) => setIn("contact", "email", v)} maxLength={254} error={errors["contact.email"]} />
@@ -208,7 +304,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             hint="One line per day or group of days, e.g. Mon – Fri: 9am – 6pm"
           />
         </Card>
+        </div>
 
+        <div {...panel("social")}>
         <Card title="Social media" description="Full links to your pages. Empty ones are not shown.">
           <div className="grid gap-4 sm:grid-cols-2">
             {SOCIAL_FIELDS.map((s) => (
@@ -216,7 +314,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             ))}
           </div>
         </Card>
+        </div>
 
+        <div {...panel("seo")}>
         <Card title="Google search & sharing">
           <TextField
             label="Title pattern"
@@ -243,7 +343,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             hint="Shown when a link is shared on WhatsApp, Facebook or LinkedIn. Best size 1200 × 630."
           />
         </Card>
+        </div>
 
+        <div {...panel("product_page")}>
         <Card title="Product pages" description="Short notes shown on every product page.">
           <TextArea label="Under the pictures" rows={3} value={product_page.image_note} onChange={(v) => setIn("product_page", "image_note", v)} maxLength={600} error={errors["product_page.image_note"]} />
           <TextArea label="Under the description" rows={3} value={product_page.info_note} onChange={(v) => setIn("product_page", "info_note", v)} maxLength={600} error={errors["product_page.info_note"]} />
@@ -264,7 +366,9 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             error={errors["product_page.lead_time_note"]}
           />
         </Card>
+        </div>
 
+        <div {...panel("tax")}>
         <Card title="Prices & tax">
           <CheckboxField
             label="Add tax to price quotes"
@@ -287,16 +391,19 @@ export function SettingsEditor({ initial, images }: { initial: V; images: ImageD
             <TextField label="Currency" value={values.currency} onChange={(v) => set({ currency: v.toUpperCase() })} maxLength={3} error={errors.currency} hint="3-letter code, e.g. SGD" />
           </div>
         </Card>
-
-        <SaveBar result={result} errorCount={Object.keys(errors).length} dirty={dirty}>
-          <button type="submit" disabled={pending} aria-busy={busy === "draft"} className={buttonClasses("outline", "md")}>
-            {busy === "draft" ? "Saving…" : "Save draft"}
-          </button>
-          <PrimaryButton busy={busy === "publish"} busyLabel="Publishing…" disabled={pending} onClick={() => submit("publish")}>
-            Publish
-          </PrimaryButton>
-        </SaveBar>
+        </div>
       </form>
+
+      <ConfirmDialog
+        open={confirmReset}
+        title="Undo your unsaved changes?"
+        confirmLabel="Yes, undo them"
+        danger
+        onConfirm={reset}
+        onClose={() => setConfirmReset(false)}
+      >
+        Every setting goes back to how it was when you opened this page. Saved changes are not affected.
+      </ConfirmDialog>
     </div>
   );
 }
