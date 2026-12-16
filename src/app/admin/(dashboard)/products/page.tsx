@@ -28,7 +28,11 @@ const filtersSchema = z.object({
   category: z.uuid().optional().catch(undefined),
   status: z.enum(["draft", "published", "archived"]).optional().catch(undefined),
   order: z.literal("sort").optional().catch(undefined),
+  page: z.coerce.number().int().min(1).catch(1),
 });
+
+/** How many products one page of the list shows. */
+const PER_PAGE = 25;
 
 /** /admin/products: every product, with search and filters. */
 export default async function AdminProductsPage(props: PageProps<"/admin/products">) {
@@ -55,14 +59,31 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
     category: typeof raw.category === "string" && raw.category ? raw.category : undefined,
     status: typeof raw.status === "string" && raw.status ? raw.status : undefined,
     order: typeof raw.order === "string" && raw.order ? raw.order : undefined,
+    page: typeof raw.page === "string" ? raw.page : 1,
   });
-  const [session, products, categories, settings] = await Promise.all([
+  const [session, allProducts, categories, settings] = await Promise.all([
     requireRole("editor"),
     getAdminProducts({ q: filters.q, categoryId: filters.category, status: filters.status, order: filters.order }),
     getAdminCategoryFilterChoices(),
     getSiteSettings(),
   ]);
   const canDelete = roleAtLeast(session.role, "admin");
+  // Show 25 at a time; a page number past the end shows the last page.
+  const pageCount = Math.max(1, Math.ceil(allProducts.length / PER_PAGE));
+  const page = Math.min(filters.page, pageCount);
+  const start = (page - 1) * PER_PAGE;
+  const products = allProducts.slice(start, start + PER_PAGE);
+  /** Address of another page of the list, keeping the search and filters. */
+  const pageHref = (n: number) => {
+    const p = new URLSearchParams();
+    if (filters.q) p.set("q", filters.q);
+    if (filters.category) p.set("category", filters.category);
+    if (filters.status) p.set("status", filters.status);
+    if (filters.order) p.set("order", filters.order);
+    if (n > 1) p.set("page", String(n));
+    const q = p.toString();
+    return q ? `/admin/products?${q}` : "/admin/products";
+  };
   const filtering = Boolean(filters.q || filters.category || filters.status);
   // Clicking the Sort heading switches between "by Sort number" and "most recently changed first".
   const sortHeadingHref = (() => {
@@ -112,8 +133,9 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
       </Form>
 
       <p className="px-4 pt-4 text-sm text-muted" aria-live="polite">
-        {products.length} {products.length === 1 ? "product" : "products"}
+        {allProducts.length} {allProducts.length === 1 ? "product" : "products"}
         {filtering ? " found" : ""}
+        {pageCount > 1 && ` · showing ${start + 1}–${start + products.length}`}
       </p>
 
       {products.length === 0 ? (
@@ -170,7 +192,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
             <tbody>
               {products.map((p, i) => (
                 <tr key={p.id} className={`${adminTable.row} align-top`}>
-                  <td className={`${adminTable.td} text-center text-muted`}>{i + 1}</td>
+                  <td className={`${adminTable.td} text-center text-muted`}>{start + i + 1}</td>
                   <td className={adminTable.td}>
                     <Link
                       href={`/admin/products/${p.id}?tab=pictures`}
@@ -226,7 +248,32 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
           </table>
         </div>
       )}
+      {pageCount > 1 && <Pager page={page} pageCount={pageCount} href={pageHref} />}
     </div>
+  );
+}
+
+/** Previous / page numbers / Next links under the list. */
+function Pager({ page, pageCount, href }: { page: number; pageCount: number; href: (n: number) => string }) {
+  const box = "inline-flex h-9 min-w-9 items-center justify-center rounded-[4px] border px-3 text-sm font-bold";
+  const link = `${box} border-line bg-background text-primary hover:border-primary`;
+  const off = `${box} border-line bg-surface text-muted`;
+  return (
+    <nav aria-label="Pages of products" className="flex flex-wrap items-center justify-center gap-2 border-t border-line p-4">
+      {page > 1 ? <Link href={href(page - 1)} className={link}>‹ Previous</Link> : <span className={off} aria-disabled="true">‹ Previous</span>}
+      {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) =>
+        n === page ? (
+          <span key={n} aria-current="page" className={`${box} border-primary bg-primary text-on-primary`}>
+            {n}
+          </span>
+        ) : (
+          <Link key={n} href={href(n)} className={link} aria-label={`Page ${n}`}>
+            {n}
+          </Link>
+        ),
+      )}
+      {page < pageCount ? <Link href={href(page + 1)} className={link}>Next ›</Link> : <span className={off} aria-disabled="true">Next ›</span>}
+    </nav>
   );
 }
 
