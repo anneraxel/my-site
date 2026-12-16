@@ -4,10 +4,11 @@ import { useState } from "react";
 import type { CategoryFilterChoice } from "@/lib/data/admin";
 
 /**
- * Two dropdowns for the products list filter: a main category, then one of
- * its subcategories. The form sends one "category" value: the subcategory
- * if one is picked, otherwise the main category (which includes the
- * products of all its subcategories).
+ * Two dropdowns for the products list filter: a group category (main
+ * category), then one of its product categories (subcategories). The form
+ * sends one "category" value: the product category if one is picked,
+ * otherwise the group category (which includes the products of all its
+ * product categories).
  */
 export function CategoryFilter({
   categories,
@@ -28,7 +29,7 @@ export function CategoryFilter({
     <>
       <input type="hidden" name="category" value={subId || mainId} />
       <label className="text-sm font-bold text-foreground">
-        Main category
+        Group category
         <select
           value={mainId}
           onChange={(e) => {
@@ -37,7 +38,7 @@ export function CategoryFilter({
           }}
           className={`mt-1 block ${selectClass} font-normal`}
         >
-          <option value="">All categories</option>
+          <option value="">All groups</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -46,14 +47,14 @@ export function CategoryFilter({
         </select>
       </label>
       <label className="text-sm font-bold text-foreground">
-        Subcategory
+        Product category
         <select
           value={subId}
           onChange={(e) => setSubId(e.target.value)}
           disabled={subs.length === 0}
           className={`mt-1 block ${selectClass} font-normal disabled:opacity-50`}
         >
-          <option value="">{mainId ? "All subcategories" : "Choose a main category first"}</option>
+          <option value="">{mainId ? "All product categories" : "Choose a group category first"}</option>
           {subs.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
