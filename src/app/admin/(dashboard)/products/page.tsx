@@ -259,7 +259,7 @@ function Pager({ page, pageCount, href }: { page: number; pageCount: number; hre
   const link = `${box} border-line bg-background text-primary hover:border-primary`;
   const off = `${box} border-line bg-surface text-muted`;
   return (
-    <nav aria-label="Pages of products" className="flex flex-wrap items-center justify-center gap-2 border-t border-line p-4">
+    <nav aria-label="Pages of products" className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4">
       {page > 1 ? <Link href={href(page - 1)} className={link}>‹ Previous</Link> : <span className={off} aria-disabled="true">‹ Previous</span>}
       {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) =>
         n === page ? (
