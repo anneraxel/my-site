@@ -30,7 +30,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ActionMessage, toneFor } from "./action-message";
 import { AdminIcon } from "./admin-icons";
 import { OnOffSwitch } from "./on-off-switch";
-import { adminIconButton, adminPanel } from "./admin-table";
+import { adminCols, adminIconButton, adminPanel } from "./admin-table";
 import { useAdminAction } from "./form-fields";
 
 export interface SortableRow {
@@ -173,11 +173,11 @@ export function CatalogSortableList({
       {rows.length === 0 ? (
         <p className="rounded-[var(--radius-card)] border border-dashed border-line bg-background px-4 py-8 text-center text-sm text-muted">{emptyText}</p>
       ) : kind === "collection" ? (
-        <Panel ordering={ordering}>
+        <Panel ordering={ordering} pictures={rows.some((r) => r.image !== undefined)}>
           <SortableList ids={rows.map((r) => r.id)} enabled={ordering} onMove={(from, to) => setRows((list) => arrayMove(list, from, to))} className={listClass}>
-            {rows.map((row) => (
+            {rows.map((row, i) => (
               <SortableItem key={row.id} id={row.id} enabled={ordering} label={row.name}>
-                {(handle) => <Row row={row} kind={kind} sub={false} handle={handle} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
+                {(handle) => <Row row={row} index={i} kind={kind} sub={false} handle={handle} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
               </SortableItem>
             ))}
           </SortableList>
@@ -185,13 +185,14 @@ export function CatalogSortableList({
       ) : (
         <>
           {/* Box 1: main categories only */}
-          <Panel ordering={ordering} title={`Main categories (${rows.length})`}>
+          <Panel ordering={ordering} pictures={rows.some((r) => r.image !== undefined)} title={`Main categories (${rows.length})`}>
             <SortableList ids={rows.map((r) => r.id)} enabled={ordering} onMove={(from, to) => setRows((list) => arrayMove(list, from, to))} className={listClass}>
-              {rows.map((row) => (
+              {rows.map((row, i) => (
                 <SortableItem key={row.id} id={row.id} enabled={ordering} label={row.name}>
                   {(handle) => (
                     <Row
                       row={row}
+                      index={i}
                       kind={kind}
                       sub={false}
                       handle={handle}
@@ -222,6 +223,7 @@ export function CatalogSortableList({
             <div ref={subBox} id="subcategories-box" className="scroll-mt-32">
               <Panel
                 ordering={ordering}
+                pictures={(openRow.children ?? []).some((r) => r.image !== undefined)}
                 title={`Subcategories of ${openRow.name} (${openRow.children?.length ?? 0})`}
                 tabs={
                   <div role="tablist" aria-label="Main category" className="-mx-1 mb-3 flex gap-1 overflow-x-auto px-1 pb-1">
@@ -243,7 +245,7 @@ export function CatalogSortableList({
                 }
               >
                 {(openRow.children ?? []).length === 0 ? (
-                  <p className="border border-t-0 border-line px-4 py-8 text-center text-sm text-muted">
+                  <p className="px-4 py-8 text-center text-sm text-muted">
                     {openRow.name} has no subcategories yet. Click “Add category” and choose {openRow.name} as its main category.
                   </p>
                 ) : (
@@ -256,9 +258,9 @@ export function CatalogSortableList({
                     }
                     className={listClass}
                   >
-                    {(openRow.children ?? []).map((child) => (
+                    {(openRow.children ?? []).map((child, i) => (
                       <SortableItem key={child.id} id={child.id} enabled={ordering} label={child.name}>
-                        {(h) => <Row row={child} kind={kind} sub={false} handle={h} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
+                        {(h) => <Row row={child} index={i} kind={kind} sub={false} handle={h} ordering={ordering} canDelete={canDelete} deleteNote={deleteNote} />}
                       </SortableItem>
                     ))}
                   </SortableList>
@@ -272,24 +274,49 @@ export function CatalogSortableList({
   );
 }
 
-const listClass = "divide-y divide-line border border-t-0 border-line";
+const listClass = adminCols.list;
+const { th, td, col } = adminCols;
 
-/** White box with an optional title and tabs, and the blue "Name | On website | Action" header row. */
-function Panel({ ordering, title, tabs, children }: { ordering: boolean; title?: string; tabs?: ReactNode; children: ReactNode }) {
+/**
+ * White box with an optional title and tabs, and a blue header row like the
+ * products table: (⠿) | # | Picture | Name | On website | Action, with a line
+ * between every column.
+ */
+function Panel({
+  ordering,
+  pictures,
+  title,
+  tabs,
+  children,
+}: {
+  ordering: boolean;
+  /** Show the Picture column. */
+  pictures: boolean;
+  title?: string;
+  tabs?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className={`${adminPanel} p-4 ${ordering ? "ring-2 ring-primary" : ""}`} aria-label={title}>
       {title && <h2 className="mb-3 font-heading text-lg font-light text-primary">{title}</h2>}
       {tabs}
-      <div className="admin-table-head flex items-center gap-3 py-2.5 pr-4 pl-4 text-sm font-semibold" aria-hidden="true">
-        <span className="flex-1">Name</span>
-        {!ordering && (
-          <span className="flex gap-1">
-            <span className="w-28 text-center">On website</span>
-            <span className="w-20 text-center">Action</span>
-          </span>
-        )}
+      <div className={adminCols.wrap}>
+        <div className={adminCols.box}>
+          <div className={adminCols.head} aria-hidden="true">
+            {ordering && <span className={`${th} ${col.handle}`} />}
+            <span className={`${th} ${col.num}`}>#</span>
+            {pictures && <span className={`${th} ${col.pic}`}>Picture</span>}
+            <span className={`${th} ${col.main}`}>Name</span>
+            {!ordering && (
+              <>
+                <span className={`${th} ${col.status}`}>On website</span>
+                <span className={`${th} ${col.action}`}>Action</span>
+              </>
+            )}
+          </div>
+          {children}
+        </div>
       </div>
-      {children}
     </section>
   );
 }
@@ -389,6 +416,7 @@ function DraggableItem({ id, label, className, children }: { id: string; label: 
 
 function Row({
   row,
+  index,
   kind,
   sub,
   handle,
@@ -398,6 +426,8 @@ function Row({
   extra,
 }: {
   row: SortableRow;
+  /** Position in its list (0 = first), shown as # 1, 2, 3… */
+  index: number;
   kind: Kind;
   sub: boolean;
   handle: Handle;
@@ -421,21 +451,24 @@ function Row({
 
   if (deletedMessage) {
     return (
-      <p className={`py-3 pr-4 text-sm text-muted ${sub ? "pl-12" : "pl-4"}`} role="status">
+      <p className="px-4 py-3 text-sm text-muted" role="status">
         {deletedMessage}
       </p>
     );
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 py-3 pr-4 hover:bg-primary-soft ${sub ? (ordering ? "pl-10" : "pl-12") : "pl-4"}`}>
-      {ordering && handle}
+    <div className={adminCols.row}>
+      {ordering && <div className={`${td} ${col.handle}`}>{handle}</div>}
+      <div className={`${td} ${col.num} text-muted`}>{index + 1}</div>
       {hasImage && (
-        <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-line bg-surface">
-          {row.image && <Image src={row.image.src} alt="" fill sizes="40px" unoptimized={row.image.isSvg} className="object-contain p-1" />}
+        <div className={`${td} ${col.pic}`}>
+          <div className="relative size-12 shrink-0 overflow-hidden rounded-full border border-line bg-background">
+            {row.image && <Image src={row.image.src} alt="" fill sizes="48px" unoptimized={row.image.isSvg} className="object-contain p-1" />}
+          </div>
         </div>
       )}
-      <div className={`min-w-40 flex-1 ${visible ? "" : "opacity-60"}`}>
+      <div className={`${td} ${col.main} flex-col items-start justify-center ${visible ? "" : "opacity-60"}`}>
         <Link href={`${a.base}/${row.id}`} className={`text-foreground hover:text-primary hover:underline ${sub ? "" : "font-bold"}`}>
           {row.name}
         </Link>
@@ -444,10 +477,16 @@ function Row({
           {!visible && <span className="ml-2 rounded-full bg-surface px-1.5 font-bold">Hidden</span>}
         </p>
         {!ordering && extra}
+        {/* The switch itself shows when hiding/showing worked, so only problems get a message. */}
+        {result && !result.ok && (
+          <div className="mt-2 max-w-sm">
+            <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>
+          </div>
+        )}
       </div>
       {!ordering && (
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-1">
+        <>
+          <div className={`${td} ${col.status}`}>
             <OnOffSwitch
               on={visible}
               label={`Show ${row.name} on the website`}
@@ -455,7 +494,8 @@ function Row({
               disabled={pending}
               onToggle={toggle}
             />
-            <div className="flex w-20 justify-center gap-1">
+          </div>
+          <div className={`${td} ${col.action} gap-1`}>
             <Link href={`${a.base}/${row.id}`} className={adminIconButton} title="Edit">
               <AdminIcon name="pencil" size={16} />
               <span className="sr-only">Edit {row.name}</span>
@@ -472,15 +512,8 @@ function Row({
                 <span className="sr-only">Delete {row.name}</span>
               </button>
             )}
-            </div>
           </div>
-          {/* The switch itself shows when hiding/showing worked, so only problems get a message. */}
-          {result && !result.ok && (
-            <div className="max-w-sm">
-              <ActionMessage tone={toneFor(result)}>{result.message}</ActionMessage>
-            </div>
-          )}
-        </div>
+        </>
       )}
       <ConfirmDialog
         open={confirming}

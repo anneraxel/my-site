@@ -23,3 +23,28 @@ export const adminPanel = "rounded-[var(--radius-card)] border border-line bg-ba
 
 /** Scroll area inside a panel, so wide tables scroll sideways on phones. */
 export const adminTableWrap = "overflow-x-auto p-4";
+
+/**
+ * The same look as adminTable (blue header, a line between every column,
+ * striped rows) for lists built from rows of boxes instead of a <table>,
+ * because their rows can be dragged (categories, collections, page sections).
+ * Put `th`/`td` plus a width from `col` on every cell; the first cell has no left line.
+ */
+export const adminCols = {
+  /** Scrolls sideways on phones. */
+  wrap: "overflow-x-auto",
+  box: "min-w-[36rem] border border-line",
+  head: "admin-table-head flex items-stretch text-sm font-semibold",
+  th: "flex items-center border-l border-[var(--admin-head-line)] px-3 py-2.5 first:border-l-0",
+  list: "divide-y divide-line [&>li:nth-child(even)]:bg-surface",
+  row: "flex items-stretch text-sm hover:bg-primary-soft",
+  td: "flex items-center border-l border-line px-3 py-2.5 first:border-l-0",
+  col: {
+    handle: "w-12 shrink-0 justify-center px-0",
+    num: "w-12 shrink-0 justify-center",
+    pic: "w-20 shrink-0 justify-center",
+    main: "min-w-0 flex-1",
+    status: "w-28 shrink-0 justify-center",
+    action: "w-24 shrink-0 justify-center",
+  },
+} as const;

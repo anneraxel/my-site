@@ -7,7 +7,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { SECTION_TYPE_INFO, sectionSummary } from "@/lib/admin/section-types";
 import type { SectionValue } from "@/lib/validation/page";
 import { AdminIcon } from "./admin-icons";
-import { adminIconButton, adminPanel } from "./admin-table";
+import { adminCols, adminIconButton, adminPanel } from "./admin-table";
+
+const { th, td, col } = adminCols;
 import { OnOffSwitch } from "./on-off-switch";
 
 /** Rows only move up and down. */
@@ -49,12 +51,15 @@ export function PageSectionList({
   };
 
   return (
-    <div className={`${adminPanel} overflow-hidden`}>
-      <div className="admin-table-head flex items-center gap-3 py-2.5 pr-4 pl-4 text-sm font-semibold" aria-hidden="true">
-        <span className="w-6" />
-        <span className="flex-1">Section</span>
-        <span className="w-28 text-center">On website</span>
-        <span className="w-20 text-center">Action</span>
+    <div className={`${adminPanel} p-4`}>
+      <div className={adminCols.wrap}>
+      <div className={adminCols.box}>
+      <div className={adminCols.head} aria-hidden="true">
+        <span className={`${th} ${col.handle}`} />
+        <span className={`${th} ${col.num}`}>#</span>
+        <span className={`${th} ${col.main}`}>Section</span>
+        <span className={`${th} ${col.status}`}>On website</span>
+        <span className={`${th} ${col.action}`}>Action</span>
       </div>
       <DndContext
         id={dndId}
@@ -67,7 +72,7 @@ export function PageSectionList({
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <ol className="divide-y divide-line">
+          <ol className={adminCols.list}>
             {blocks.map((block, i) => (
               <SectionRow
                 key={block.id}
@@ -82,6 +87,8 @@ export function PageSectionList({
           </ol>
         </SortableContext>
       </DndContext>
+      </div>
+      </div>
     </div>
   );
 }
@@ -117,7 +124,8 @@ function SectionRow({
         errorCount ? "bg-red-50/40" : ""
       }`}
     >
-      <div className="flex flex-wrap items-center gap-3 py-3 pr-4 pl-4 hover:bg-primary-soft">
+      <div className={adminCols.row}>
+        <div className={`${td} ${col.handle}`}>
         <button
           type="button"
           ref={setActivatorNodeRef}
@@ -129,10 +137,13 @@ function SectionRow({
         >
           ⠿
         </button>
+        </div>
+        <div className={`${td} ${col.num} text-muted`}>{i + 1}</div>
+        <div className={`${td} ${col.main}`}>
         <button
           type="button"
           onClick={() => onEdit(block.id)}
-          className={`min-w-40 flex-1 text-left ${block.visible ? "" : "opacity-60"}`}
+          className={`min-w-0 flex-1 text-left ${block.visible ? "" : "opacity-60"}`}
         >
           <span className="block font-bold text-foreground">
             {info.label}
@@ -140,6 +151,8 @@ function SectionRow({
           </span>
           {summary && <span className="block truncate text-xs text-muted">{summary}</span>}
         </button>
+        </div>
+        <div className={`${td} ${col.status}`}>
         <OnOffSwitch
           on={block.visible}
           label={`Show ${name} on the page`}
@@ -147,7 +160,8 @@ function SectionRow({
           onTitle="Shown on the page (after you publish)"
           offTitle="Hidden from visitors (after you publish); its settings are kept"
         />
-        <div className="flex w-20 justify-center gap-1">
+        </div>
+        <div className={`${td} ${col.action} gap-1`}>
           <button
             type="button"
             onClick={() => onEdit(block.id)}
