@@ -12,6 +12,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { ProductLiveSwitch } from "@/components/admin/product-live-switch";
 import { ProductRowActions } from "@/components/admin/product-row-actions";
 import { ProductSortInput } from "@/components/admin/product-sort-input";
+import { CategoryFilter } from "@/components/admin/category-filter";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { adminTable } from "@/components/admin/admin-table";
@@ -90,17 +91,7 @@ async function ProductTable({ searchParams }: Pick<PageProps<"/admin/products">,
             className="mt-1 h-10 w-full rounded-[var(--radius-control)] border border-line px-3 text-sm font-normal"
           />
         </label>
-        <label className="text-sm font-bold text-foreground">
-          Category
-          <select name="category" defaultValue={filters.category ?? ""} className={`mt-1 block ${selectClass} font-normal`}>
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CategoryFilter categories={categories} value={filters.category ?? ""} selectClass={selectClass} />
         <label className="text-sm font-bold text-foreground">
           On website
           <select name="status" defaultValue={filters.status ?? ""} className={`mt-1 block ${selectClass} font-normal`}>

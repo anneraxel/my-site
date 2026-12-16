@@ -249,12 +249,28 @@ export async function getProductFormChoices(): Promise<ProductFormChoices> {
   };
 }
 
-export async function getAdminCategoryFilterChoices(): Promise<{ id: string; name: string }[]> {
+export interface CategoryFilterChoice {
+  id: string;
+  name: string;
+  /** Its subcategories, in the order of the category list. */
+  children: { id: string; name: string }[];
+}
+
+/** Main categories with their subcategories, for the products list filter. */
+export async function getAdminCategoryFilterChoices(): Promise<CategoryFilterChoice[]> {
   const d = await getAdminData();
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
   return d.categories
     .filter((c) => c.parent_id === null)
-    .sort((a, b) => a.position - b.position)
-    .map((c) => ({ id: c.id, name: c.name }));
+    .sort(byPosition)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      children: d.categories
+        .filter((x) => x.parent_id === c.id)
+        .sort(byPosition)
+        .map((x) => ({ id: x.id, name: x.name })),
+    }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -342,7 +358,7 @@ export async function getAdminCategory(id: string): Promise<AdminCategoryForm | 
 }
 
 export async function getParentCategoryChoices(): Promise<{ id: string; name: string }[]> {
-  return getAdminCategoryFilterChoices();
+  return (await getAdminCategoryFilterChoices()).map(({ id, name }) => ({ id, name }));
 }
 
 export interface AdminCollectionItem {
