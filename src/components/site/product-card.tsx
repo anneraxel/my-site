@@ -26,6 +26,17 @@ export function ProductCard({ product, currency }: { product: ProductCardData; c
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-muted">No picture yet</div>
         )}
+        {product.cover && product.hoverImage && (
+          // Second picture fades in over the first while the mouse is on the card.
+          <Image
+            src={product.hoverImage.src}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 200px, (min-width: 768px) 30vw, 50vw"
+            unoptimized={product.hoverImage.isSvg}
+            className="object-cover opacity-0 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100"
+          />
+        )}
         {product.badge && (
           <span
             className={`absolute top-2 left-2 rounded-md px-2 py-1 text-xs font-bold ${

@@ -32,6 +32,8 @@ export interface ProductCardData {
   badge: string | null;
   is_featured: boolean;
   cover: ImageData | null;
+  /** The product's second picture, shown when the mouse is over the card (null = no second picture). */
+  hoverImage: ImageData | null;
   /** Values of the first two specs (e.g. "24 colours", "XS–5XL"), shown as small tags. */
   highlights: string[];
 }
@@ -114,10 +116,11 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
 
   const total = rows.length;
   const items = rows.slice(offset, offset + limit).map((p): ProductCardData => {
-    const coverRow = d.productImages
+    const [coverRow, secondRow] = d.productImages
       .filter((i) => i.product_id === p.id)
-      .sort((a, b) => a.position - b.position)[0];
+      .sort((a, b) => a.position - b.position);
     const media = coverRow ? d.media.find((m) => m.id === coverRow.media_id) : undefined;
+    const secondMedia = secondRow ? d.media.find((m) => m.id === secondRow.media_id) : undefined;
     return {
       id: p.id,
       name: p.name,
@@ -129,6 +132,7 @@ export async function searchProducts(params: ProductSearchParams = {}): Promise<
       badge: p.badge,
       is_featured: p.is_featured,
       cover: media ? toImageData(media, coverRow.alt_text || p.name) : null,
+      hoverImage: secondMedia ? toImageData(secondMedia, "") : null,
       highlights: d.productSpecs
         .filter((sp) => sp.product_id === p.id)
         .sort((a, b) => a.position - b.position)

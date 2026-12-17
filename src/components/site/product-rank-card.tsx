@@ -38,6 +38,17 @@ export function ProductRankCard({
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         )}
+        {product.cover && product.hoverImage && (
+          // Second picture fades in over the first while the mouse is on the card.
+          <Image
+            src={product.hoverImage.src}
+            alt=""
+            fill
+            sizes="144px"
+            unoptimized={product.hoverImage.isSvg}
+            className="object-cover opacity-0 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100"
+          />
+        )}
       </span>
 
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
