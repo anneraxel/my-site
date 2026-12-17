@@ -6,7 +6,8 @@ import { displayUnitPrice, type TaxSettings } from "@/lib/pricing";
  * Price table for the Instant Price Quote, laid out like a spreadsheet:
  * one row per quantity, one column per logo option. Each cell is the price
  * per piece BEFORE tax; the website adds tax (e.g. 9% GST) when showing it.
- * An empty cell means "not offered at this quantity".
+ * An empty cell means "offered at this quantity, but no price shown": visitors can
+ * still choose it and add it to their enquiry, and the team replies with a price.
  */
 export interface PriceMatrix {
   quantities: string[];
@@ -156,6 +157,7 @@ export function PriceMatrixEditor({
                         onChange={(e) => setPrice(c, r, e.target.value.replace(/[^\d.]/g, ""))}
                         inputMode="decimal"
                         aria-label={`Price before ${tax.label} for ${q || "this quantity"} pieces, option ${c + 1}`}
+                        placeholder="Quote"
                         className={`${inputClass} w-20`}
                       />
                       <span className="w-20 text-xs text-muted" aria-hidden="true">
@@ -179,15 +181,15 @@ export function PriceMatrixEditor({
       </div>
       <p className="text-xs text-muted">
         Type prices per piece <strong>before {tax.label}</strong>. The grey number beside each price is what visitors see
-        {tax.enabled ? ` (incl. ${tax.rate}% ${tax.label})` : ""}. Leave a box empty if that option isn&apos;t offered at that
-        quantity. Larger quantities than your last row show &quot;Request Quote&quot;.
+        {tax.enabled ? ` (incl. ${tax.rate}% ${tax.label})` : ""}. Leave a box <strong>empty</strong> to hide the price: visitors still choose the quantity and logo
+        option and add it to their enquiry, and you reply with the price. Larger quantities than your last row show &quot;Request Quote&quot;.
       </p>
     </div>
   );
 }
 
 /** Saved price options → spreadsheet layout. */
-export function toMatrix(options: { name: string; method: string; tiers: { qty: number; price: number }[] }[]): PriceMatrix {
+export function toMatrix(options: { name: string; method: string; tiers: { qty: number; price: number | null }[] }[]): PriceMatrix {
   const qtys = [...new Set(options.flatMap((o) => o.tiers.map((t) => t.qty)))].sort((a, b) => a - b);
   return {
     quantities: qtys.map(String),
@@ -196,20 +198,20 @@ export function toMatrix(options: { name: string; method: string; tiers: { qty: 
       method: o.method,
       prices: qtys.map((q) => {
         const t = o.tiers.find((x) => x.qty === q);
-        return t ? String(t.price) : "";
+        return t?.price != null ? String(t.price) : "";
       }),
     })),
   };
 }
 
-/** Spreadsheet layout → price options to save (empty cells are skipped). */
-export function fromMatrix(m: PriceMatrix): { name: string; method: string; tiers: { qty: number; price: number }[] }[] {
+/** Spreadsheet layout → price options to save (an empty price cell is saved as "no price shown"). */
+export function fromMatrix(m: PriceMatrix): { name: string; method: string; tiers: { qty: number; price: number | null }[] }[] {
   return m.options.map((o) => ({
     name: o.name,
     method: o.method,
     tiers: m.quantities.flatMap((q, r) => {
       const price = o.prices[r] ?? "";
-      return q !== "" && price !== "" ? [{ qty: Number(q), price: Number(price) }] : [];
+      return q !== "" ? [{ qty: Number(q), price: price === "" ? null : Number(price) }] : [];
     }),
   }));
 }

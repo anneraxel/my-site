@@ -67,7 +67,9 @@ export function PriceQuote({
   const quantity = isMore ? Number(moreQty) : Number(qtyChoice);
   const priceAt = (o: PriceOption) =>
     o.tiers.find((t) => t.qty === quantity)?.price ?? null;
-  const isAvailable = (o: PriceOption) => isMore || priceAt(o) != null;
+  // An option is offered at a quantity when its price table has that row, even if the
+  // price box was left empty (then the price isn't shown and the team replies with one).
+  const isAvailable = (o: PriceOption) => isMore || o.tiers.some((t) => t.qty === quantity);
 
   const wantsCustom = optionId === CUSTOM;
   const option = wantsCustom
@@ -209,10 +211,10 @@ export function PriceQuote({
               ) : (
                 <>
                   <p className="text-2xl font-bold text-primary">
-                    Request a quote
+                    {isMore || wantsCustom ? "Request a quote" : "Price on request"}
                   </p>
                   <p className="text-muted">
-                    We will reply with an exact price for your order.
+                    Add it to your enquiry and we will reply with the price for your order.
                   </p>
                 </>
               )}
@@ -385,7 +387,7 @@ export function PriceQuote({
                   </>
                 )
               ) : (
-                <SummaryLine term="Price">We will send you a quote</SummaryLine>
+                <SummaryLine term="Price">We will reply with the price</SummaryLine>
               )}
             </dl>
             {deliveryNote && (
@@ -404,7 +406,7 @@ export function PriceQuote({
 
           <div className="pt-5">
             <Button size="lg" className="w-full" onClick={addToEnquiry}>
-              {quote ? "Add to Enquiry" : "Request a Quote"}
+              Add to Enquiry
             </Button>
           </div>
         </div>

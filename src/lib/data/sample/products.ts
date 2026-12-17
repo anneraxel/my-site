@@ -177,7 +177,7 @@ for (const family of families) {
         }));
     sampleProductPriceOptions.push(...options);
     // Card price = cheapest quote incl. GST (the admin will fill this in automatically).
-    const cheapest = Math.min(...options.flatMap((o) => o.tiers.map((t) => t.price)));
+    const cheapest = Math.min(...options.flatMap((o) => o.tiers.flatMap((t) => (t.price == null ? [] : [t.price]))));
     const colourText = isCustom ? "Any colour you like" : `${p.colours} colours`;
 
     sampleProducts.push({

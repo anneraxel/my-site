@@ -10,7 +10,8 @@ import { z } from "zod";
 
 export const priceTierSchema = z.object({
   qty: z.number().int().min(1).max(1_000_000),
-  price: z.number().min(0).max(100_000), // per piece, before tax
+  // Per piece, before tax. null = this quantity is offered but the price isn't shown (we reply with a quote).
+  price: z.number().min(0).max(100_000).nullable(),
 });
 
 /** Tiers sorted by quantity, one per quantity; invalid data becomes an empty list. */
@@ -68,6 +69,8 @@ export function priceRange(
   options: { tiers: PriceTier[] }[],
   tax: TaxSettings,
 ): { min: number; max: number } | null {
-  const prices = options.flatMap((o) => o.tiers.map((t) => displayUnitPrice(t.price, tax)));
+  const prices = options.flatMap((o) =>
+    o.tiers.flatMap((t) => (t.price == null ? [] : [displayUnitPrice(t.price, tax)])),
+  );
   return prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
 }
