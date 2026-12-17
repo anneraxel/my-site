@@ -79,3 +79,6 @@ revoke execute on function public.save_menu_level(uuid, uuid, jsonb, int) from p
 revoke execute on function public.save_menu(uuid, jsonb) from public, anon;
 grant execute on function public.save_menu_level(uuid, uuid, jsonb, int) to authenticated;
 grant execute on function public.save_menu(uuid, jsonb) to authenticated;
+
+-- Tell Supabase's web API to notice the new functions straight away.
+notify pgrst, 'reload schema';
