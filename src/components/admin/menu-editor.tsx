@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type Modifier } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { MenuChoices } from "@/lib/data/admin";
 import { saveMenu } from "@/lib/actions/menus";
 import { MENU_INFO } from "@/lib/admin/menu-info";
@@ -104,13 +107,12 @@ export function MenuEditor({
   const toggle = (key: string) => setOpen((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]));
 
   const update = (path: Path, patch: Partial<EditItem>) => change(editList(items, path, (list, i) => list.map((it, j) => (j === i ? { ...it, ...patch } : it))));
-  const move = (path: Path, by: -1 | 1) =>
+  /** Moves an item among its sisters (the items under the same parent; [] = the top level). */
+  const move = (parentPath: Path, from: number, to: number) =>
     change(
-      editList(items, path, (list, i) => {
-        const next = [...list];
-        [next[i], next[i + by]] = [next[i + by], next[i]];
-        return next;
-      }),
+      parentPath.length === 0
+        ? arrayMove(items, from, to)
+        : editList(items, parentPath, (list, i) => list.map((it, j) => (j === i ? { ...it, children: arrayMove(it.children, from, to) } : it))),
       true,
     );
   const addChild = (path: Path | null) => {
@@ -150,7 +152,8 @@ export function MenuEditor({
     });
   };
 
-  const ctx = { choices, errors, open, toggle, update, move, addChild, setRemoving, maxDepth: info.maxDepth, levels: info.levels };
+  const rowIndex = new Map(flatten(items).map((it, i) => [it._key, i]));
+  const ctx = { choices, errors, open, toggle, update, move, addChild, setRemoving, rowIndex, maxDepth: info.maxDepth, levels: info.levels };
 
   return (
     <div className="space-y-6">
@@ -219,7 +222,9 @@ interface Ctx {
   open: string[];
   toggle: (key: string) => void;
   update: (path: Path, patch: Partial<EditItem>) => void;
-  move: (path: Path, by: -1 | 1) => void;
+  move: (parentPath: Path, from: number, to: number) => void;
+  /** Row number from the top of the table, for the striped rows. */
+  rowIndex: Map<string, number>;
   addChild: (path: Path) => void;
   setRemoving: (r: { path: Path; item: EditItem }) => void;
   maxDepth: number;
@@ -228,44 +233,74 @@ interface Ctx {
 
 const { th, td, col } = adminCols;
 
-interface Row {
-  item: EditItem;
-  path: Path;
-  depth: number;
-  isFirst: boolean;
-  isLast: boolean;
-}
-
 /** Every item in display order (each parent followed by its sub-items). */
-function flatten(items: EditItem[], path: Path = [], depth = 1): Row[] {
-  return items.flatMap((item, i) => [
-    { item, path: [...path, i], depth, isFirst: i === 0, isLast: i === items.length - 1 },
-    ...flatten(item.children, [...path, i], depth + 1),
-  ]);
+function flatten(items: EditItem[]): EditItem[] {
+  return items.flatMap((item) => [item, ...flatten(item.children)]);
 }
 
-/** The menu as a table like the Categories list: one row per item, sub-items indented under their parent. */
+/** Rows only move up and down. */
+const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
+
+/** The menu as a table like the page sections list: drag rows by ⠿, sub-items indented under their parent. */
 function MenuTable({ items, ctx }: { items: EditItem[]; ctx: Ctx }) {
   return (
     <div className={`${adminPanel} p-4`}>
       <div className={adminCols.wrap}>
         <div className={`${adminCols.box} min-w-[56rem]`}>
           <div className={adminCols.head} aria-hidden="true">
+            <span className={`${th} ${col.handle}`} />
             <span className={`${th} w-16 shrink-0 justify-center`}>#</span>
             <span className={`${th} ${col.pic}`}>Picture</span>
             <span className={`${th} ${col.main}`}>Menu item</span>
             <span className={`${th} w-56 shrink-0`}>Links to</span>
             <span className={`${th} ${col.status}`}>On website</span>
-            <span className={`${th} w-52 shrink-0 justify-center`}>Action</span>
+            <span className={`${th} w-36 shrink-0 justify-center`}>Action</span>
           </div>
-          <ol className={adminCols.list}>
-            {flatten(items).map((row) => (
-              <ItemRow key={row.item._key} {...row} ctx={ctx} />
-            ))}
-          </ol>
+          <SisterList items={items} parentPath={[]} depth={1} ctx={ctx} />
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Items under the same parent. Each group can be reordered on its own by
+ * dragging, so an item never moves to another parent by accident, and its
+ * sub-items travel with it.
+ */
+function SisterList({ items, parentPath, depth, ctx }: { items: EditItem[]; parentPath: Path; depth: number; ctx: Ctx }) {
+  const dndId = useId();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  if (items.length === 0) return null;
+  const ids = items.map((i) => i._key);
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = ids.indexOf(String(active.id));
+    const to = ids.indexOf(String(over.id));
+    if (from >= 0 && to >= 0) ctx.move(parentPath, from, to);
+  };
+  return (
+    <DndContext
+      id={dndId}
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[verticalOnly]}
+      onDragEnd={onDragEnd}
+      accessibility={{
+        screenReaderInstructions: { draggable: "To move a menu item, press Space. Use the arrow keys to move it, Space to drop it, or Escape to cancel." },
+      }}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <ol>
+          {items.map((item, i) => (
+            <ItemRow key={item._key} item={item} path={[...parentPath, i]} depth={depth} ctx={ctx} />
+          ))}
+        </ol>
+      </SortableContext>
+    </DndContext>
   );
 }
 
@@ -290,7 +325,8 @@ function linkSummary(item: EditItem, choices: MenuChoices): string {
   }
 }
 
-function ItemRow({ item, path, depth, isFirst, isLast, ctx }: Row & { ctx: Ctx }) {
+function ItemRow({ item, path, depth, ctx }: { item: EditItem; path: Path; depth: number; ctx: Ctx }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item._key });
   const isOpen = ctx.open.includes(item._key);
   const key = errorKey(path);
   const err = (field: string) => ctx.errors[`${key}.${field}`];
@@ -302,8 +338,29 @@ function ItemRow({ item, path, depth, isFirst, isLast, ctx }: Row & { ctx: Ctx }
   const iconBtn = `${adminIconButton} disabled:cursor-not-allowed disabled:opacity-30`;
 
   return (
-    <li className={ownErrors ? "bg-red-50/40" : undefined}>
-      <div className={adminCols.row}>
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={`relative ${isDragging ? "z-10 shadow-lg ring-2 ring-primary" : ""}`}
+    >
+      <div
+        className={`${adminCols.row} border-t border-line ${
+          ownErrors ? "bg-red-50" : (ctx.rowIndex.get(item._key) ?? 0) % 2 === 1 ? "bg-surface" : "bg-background"
+        }`}
+      >
+        <div className={`${td} ${col.handle}`}>
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            className="flex w-6 cursor-move touch-none justify-center text-lg leading-none text-muted hover:text-primary"
+            title={depth > 1 ? "Drag to move (among the items under the same parent)" : "Drag to move"}
+            aria-label={`Move ${name}`}
+          >
+            ⠿
+          </button>
+        </div>
         <div className={`${td} w-16 shrink-0 justify-center text-muted tabular-nums`}>{path.map((n) => n + 1).join(".")}</div>
         <div className={`${td} ${col.pic}`}>
           <span className="relative flex size-12 items-center justify-center overflow-hidden border border-line bg-surface text-muted">
@@ -339,15 +396,7 @@ function ItemRow({ item, path, depth, isFirst, isLast, ctx }: Row & { ctx: Ctx }
             offTitle="Hidden from the website (after you save); its settings are kept"
           />
         </div>
-        <div className={`${td} w-52 shrink-0 justify-center gap-1`}>
-          <button type="button" className={iconBtn} disabled={isFirst} onClick={() => ctx.move(path, -1)} title="Move up">
-            <span aria-hidden="true">↑</span>
-            <span className="sr-only">Move {name} up</span>
-          </button>
-          <button type="button" className={iconBtn} disabled={isLast} onClick={() => ctx.move(path, 1)} title="Move down">
-            <span aria-hidden="true">↓</span>
-            <span className="sr-only">Move {name} down</span>
-          </button>
+        <div className={`${td} w-36 shrink-0 justify-center gap-1`}>
           <button type="button" className={`${iconBtn} ${isOpen ? "border-primary text-primary" : ""}`} onClick={() => ctx.toggle(item._key)} title={isOpen ? "Close" : "Edit"}>
             <AdminIcon name={isOpen ? "cross" : "pencil"} size={16} />
             <span className="sr-only">{isOpen ? "Close" : "Edit"} {name}</span>
@@ -444,6 +493,8 @@ function ItemRow({ item, path, depth, isFirst, isLast, ctx }: Row & { ctx: Ctx }
             </div>
           </div>
         )}
+      {/* Sub-items live inside this row, so they move with it when it's dragged. */}
+      <SisterList items={item.children} parentPath={path} depth={depth + 1} ctx={ctx} />
     </li>
   );
 }
