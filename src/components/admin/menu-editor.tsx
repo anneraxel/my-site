@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { MenuChoices } from "@/lib/data/admin";
 import { saveMenu } from "@/lib/actions/menus";
@@ -8,6 +9,9 @@ import { menuFormSchema, type MenuFormItem, type MenuLinkType } from "@/lib/vali
 import { NAV_ICON_NAMES } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminPageHeader } from "./page-header";
+import { AdminIcon } from "./admin-icons";
+import { OnOffSwitch } from "./on-off-switch";
+import { adminCols, adminIconButton, adminPanel } from "./admin-table";
 import { CheckboxField, ImageField, PrimaryButton, SaveBar, SelectField, TextArea, TextField, errorsFrom, useAdminAction, type Errors } from "./form-fields";
 
 /** A menu item while editing: `_key` keeps track of it when items move (the server ignores it). */
@@ -175,7 +179,7 @@ export function MenuEditor({
         {items.length === 0 && (
           <p className="rounded-[var(--radius-card)] border border-dashed border-line bg-background px-4 py-8 text-center text-sm text-muted">This menu is empty.</p>
         )}
-        <ItemList items={items} path={[]} depth={1} ctx={ctx} />
+        {items.length > 0 && <MenuTable items={items} ctx={ctx} />}
         <button
           type="button"
           onClick={() => addChild(null)}
@@ -222,14 +226,46 @@ interface Ctx {
   levels: string[];
 }
 
-function ItemList({ items, path, depth, ctx }: { items: EditItem[]; path: Path; depth: number; ctx: Ctx }) {
-  if (items.length === 0) return null;
+const { th, td, col } = adminCols;
+
+interface Row {
+  item: EditItem;
+  path: Path;
+  depth: number;
+  isFirst: boolean;
+  isLast: boolean;
+}
+
+/** Every item in display order (each parent followed by its sub-items). */
+function flatten(items: EditItem[], path: Path = [], depth = 1): Row[] {
+  return items.flatMap((item, i) => [
+    { item, path: [...path, i], depth, isFirst: i === 0, isLast: i === items.length - 1 },
+    ...flatten(item.children, [...path, i], depth + 1),
+  ]);
+}
+
+/** The menu as a table like the Categories list: one row per item, sub-items indented under their parent. */
+function MenuTable({ items, ctx }: { items: EditItem[]; ctx: Ctx }) {
   return (
-    <ol className={depth === 1 ? "space-y-3" : "mt-3 space-y-2 border-l-2 border-primary-soft pl-3 sm:pl-5"}>
-      {items.map((item, i) => (
-        <ItemEditor key={item._key} item={item} path={[...path, i]} depth={depth} isFirst={i === 0} isLast={i === items.length - 1} ctx={ctx} />
-      ))}
-    </ol>
+    <div className={`${adminPanel} p-4`}>
+      <div className={adminCols.wrap}>
+        <div className={`${adminCols.box} min-w-[56rem]`}>
+          <div className={adminCols.head} aria-hidden="true">
+            <span className={`${th} w-16 shrink-0 justify-center`}>#</span>
+            <span className={`${th} ${col.pic}`}>Picture</span>
+            <span className={`${th} ${col.main}`}>Menu item</span>
+            <span className={`${th} w-56 shrink-0`}>Links to</span>
+            <span className={`${th} ${col.status}`}>On website</span>
+            <span className={`${th} w-52 shrink-0 justify-center`}>Action</span>
+          </div>
+          <ol className={adminCols.list}>
+            {flatten(items).map((row) => (
+              <ItemRow key={row.item._key} {...row} ctx={ctx} />
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -254,54 +290,87 @@ function linkSummary(item: EditItem, choices: MenuChoices): string {
   }
 }
 
-function ItemEditor({ item, path, depth, isFirst, isLast, ctx }: { item: EditItem; path: Path; depth: number; isFirst: boolean; isLast: boolean; ctx: Ctx }) {
+function ItemRow({ item, path, depth, isFirst, isLast, ctx }: Row & { ctx: Ctx }) {
   const isOpen = ctx.open.includes(item._key);
   const key = errorKey(path);
   const err = (field: string) => ctx.errors[`${key}.${field}`];
   const ownErrors = Object.keys(ctx.errors).some((k) => k.startsWith(`${key}.`) && !k.slice(key.length + 1).startsWith("children."));
   const set = (patch: Partial<EditItem>) => ctx.update(path, patch);
-  const btn = "rounded-full px-2.5 py-1 text-sm font-bold hover:bg-primary-soft disabled:opacity-30";
   const name = item.label || "New item";
   const c = ctx.choices;
+  const picture = item.image_id ? (c.images.find((im) => im.id === item.image_id) ?? null) : null;
+  const iconBtn = `${adminIconButton} disabled:cursor-not-allowed disabled:opacity-30`;
 
   return (
-    <li>
-      <div className={`rounded-[var(--radius-card)] border bg-background shadow-sm shadow-black/5 ${ownErrors ? "border-red-300" : "border-line"} ${item.is_visible ? "" : "opacity-75"}`}>
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-          <button type="button" onClick={() => ctx.toggle(item._key)} aria-expanded={isOpen} className="min-w-40 flex-1 text-left">
-            <span className="block font-bold text-foreground">
-              {name}
-              {!item.is_visible && <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
-              {ownErrors && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">Needs attention</span>}
-            </span>
-            <span className="block truncate text-xs text-muted">
-              Level {depth} · {linkSummary(item, c)}
-            </span>
-          </button>
-          <div className="flex flex-wrap items-center gap-0.5">
-            <button type="button" className={`${btn} text-primary`} disabled={isFirst} onClick={() => ctx.move(path, -1)} aria-label={`Move ${name} up`} title="Move up">
-              ↑
-            </button>
-            <button type="button" className={`${btn} text-primary`} disabled={isLast} onClick={() => ctx.move(path, 1)} aria-label={`Move ${name} down`} title="Move down">
-              ↓
-            </button>
-            <button type="button" className={`${btn} text-primary`} onClick={() => ctx.toggle(item._key)}>
-              {isOpen ? "Close" : "Edit"}
-              <span className="sr-only"> {name}</span>
-            </button>
-            {depth < ctx.maxDepth && (
-              <button type="button" className={`${btn} text-primary`} onClick={() => ctx.addChild(path)}>
-                + Sub-item<span className="sr-only"> under {name}</span>
-              </button>
+    <li className={ownErrors ? "bg-red-50/40" : undefined}>
+      <div className={adminCols.row}>
+        <div className={`${td} w-16 shrink-0 justify-center text-muted tabular-nums`}>{path.map((n) => n + 1).join(".")}</div>
+        <div className={`${td} ${col.pic}`}>
+          <span className="relative flex size-12 items-center justify-center overflow-hidden border border-line bg-surface text-muted">
+            {picture ? (
+              <Image src={picture.src} alt="" fill sizes="48px" unoptimized={picture.isSvg} className="object-cover" />
+            ) : (
+              <AdminIcon name={depth === 1 ? "menu" : "link"} size={16} />
             )}
-            <button type="button" className={`${btn} text-red-700 hover:bg-red-50`} onClick={() => ctx.setRemoving({ path, item })}>
-              Remove<span className="sr-only"> {name}</span>
+          </span>
+        </div>
+        <div className={`${td} ${col.main}`}>
+          {/* Sub-items are pushed right, one step per level, with a line to show they belong to the item above. */}
+          <div className="flex min-w-0 items-center" style={{ paddingLeft: `${(depth - 1) * 1.5}rem` }}>
+            {depth > 1 && <span aria-hidden="true" className="mr-2 text-muted">└</span>}
+            <button type="button" onClick={() => ctx.toggle(item._key)} aria-expanded={isOpen} className={`min-w-0 text-left ${item.is_visible ? "" : "opacity-60"}`}>
+              <span className="block font-bold text-foreground hover:text-primary">
+                {name}
+                {ownErrors && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">Needs attention</span>}
+              </span>
+              <span className="block truncate text-xs text-muted">Level {depth}</span>
             </button>
           </div>
         </div>
+        <div className={`${td} w-56 shrink-0 text-xs text-muted`}>
+          <span className="line-clamp-2">{linkSummary(item, c)}</span>
+        </div>
+        <div className={`${td} ${col.status}`}>
+          <OnOffSwitch
+            on={item.is_visible}
+            label={`Show ${name} on the website`}
+            onToggle={() => set({ is_visible: !item.is_visible })}
+            onTitle="Shown on the website (after you save)"
+            offTitle="Hidden from the website (after you save); its settings are kept"
+          />
+        </div>
+        <div className={`${td} w-52 shrink-0 justify-center gap-1`}>
+          <button type="button" className={iconBtn} disabled={isFirst} onClick={() => ctx.move(path, -1)} title="Move up">
+            <span aria-hidden="true">↑</span>
+            <span className="sr-only">Move {name} up</span>
+          </button>
+          <button type="button" className={iconBtn} disabled={isLast} onClick={() => ctx.move(path, 1)} title="Move down">
+            <span aria-hidden="true">↓</span>
+            <span className="sr-only">Move {name} down</span>
+          </button>
+          <button type="button" className={`${iconBtn} ${isOpen ? "border-primary text-primary" : ""}`} onClick={() => ctx.toggle(item._key)} title={isOpen ? "Close" : "Edit"}>
+            <AdminIcon name={isOpen ? "cross" : "pencil"} size={16} />
+            <span className="sr-only">{isOpen ? "Close" : "Edit"} {name}</span>
+          </button>
+          <button
+            type="button"
+            className={`${iconBtn} text-base font-bold`}
+            disabled={depth >= ctx.maxDepth}
+            onClick={() => ctx.addChild(path)}
+            title={depth >= ctx.maxDepth ? "This level can't have sub-items" : "Add a sub-item"}
+          >
+            <span aria-hidden="true">+</span>
+            <span className="sr-only">Add a sub-item under {name}</span>
+          </button>
+          <button type="button" className={`${iconBtn} hover:border-red-600 hover:text-red-600`} onClick={() => ctx.setRemoving({ path, item })} title="Remove">
+            <AdminIcon name="trash" size={16} />
+            <span className="sr-only">Remove {name}</span>
+          </button>
+        </div>
+      </div>
 
         {isOpen && (
-          <div className="space-y-4 border-t border-line px-4 py-4">
+          <div className="space-y-4 border-t border-line bg-background px-4 py-4">
             <p className="text-xs text-muted">{ctx.levels[depth - 1]}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Menu text" required value={item.label} onChange={(label) => set({ label })} maxLength={80} error={err("label")} />
@@ -375,8 +444,6 @@ function ItemEditor({ item, path, depth, isFirst, isLast, ctx }: { item: EditIte
             </div>
           </div>
         )}
-      </div>
-      <ItemList items={item.children} path={path} depth={depth + 1} ctx={ctx} />
     </li>
   );
 }
